@@ -113,7 +113,12 @@ def finish(no_open=False):
             if shutil.which(opener[0]): subprocess.run(opener + [page], capture_output=True); break
     c = P.db()
     counts = {s: c.execute('select count(*) from roles where status = ?', (s,)).fetchone()[0] for s in ('keep', 'hold', 'dq', 'researched', 'tailored', 'ready', 'blocked')}
-    print(f"\nDemo done. Judged {sum(1 for _ in c.execute('select 1 from roles'))} roles; " + ', '.join(f'{v} {k}' for k, v in counts.items() if v))
+    total = sum(1 for _ in c.execute('select 1 from roles')); kept = total - counts['dq'] - counts['hold']
+    stage = [('ready', 'ready for review'), ('blocked', 'blocked at the gate'), ('tailored', 'resume built'),
+             ('researched', 'researched'), ('keep', 'not worked on in the demo')]
+    print(f"\nDemo done. Judged {total} roles: {kept} kept, {counts['dq']} dropped"
+          + (f", {counts['hold']} with a question for you" if counts['hold'] else '')
+          + ('. Of the kept: ' + ', '.join(f'{counts[k]} {label}' for k, label in stage if counts[k]) if kept else '') + '.')
     print(f'Submitted: {subs}. Sent: {sends}. (The demo never submits or sends.)')
     print(f'TODAY.html: {page}')
     print('\nRun /setup to make this yours.')

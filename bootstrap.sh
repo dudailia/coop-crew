@@ -233,7 +233,7 @@ ${B}Next, type these:${N}
 
   1.  cd $D && claude
 
-  2.  Claude Code asks whether you trust the files in this folder. The highlighted answer is "No, exit":
+  2.  Claude Code asks "Is this a project you created or one you trust?". The highlighted answer is "No, exit":
       press the down arrow once to choose "Yes, I trust this folder", then press Enter.
       (Trusting the folder turns on the crew's commands, its allowed tools and its safety guard.)
 

@@ -39,7 +39,7 @@ cd ~/coop-crew && claude
 same script and explains each step; choose Yes when it asks to run a command whose explanation matches.
 
 ```
-Set up coop-crew for me by following https://github.com/dudailia/coop-crew/blob/v1.2/SETUP-WITH-CLAUDE.md
+Set up coop-crew for me by following https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/SETUP-WITH-CLAUDE.md
 ```
 
 By hand, the same install is `git clone https://github.com/dudailia/coop-crew && cd coop-crew && ./install.sh`.

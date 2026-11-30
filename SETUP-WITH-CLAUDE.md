@@ -3,13 +3,13 @@
 **Student:** open a terminal, start Claude Code (`claude`) in any folder, and paste this one sentence:
 
 ```
-Set up coop-crew for me by following https://github.com/dudailia/coop-crew/blob/v1.2/SETUP-WITH-CLAUDE.md
+Set up coop-crew for me by following https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/SETUP-WITH-CLAUDE.md
 ```
 
 Or start Claude Code with that sentence already typed, in one line:
 
 ```
-claude "Set up coop-crew for me by following https://github.com/dudailia/coop-crew/blob/v1.2/SETUP-WITH-CLAUDE.md"
+claude "Set up coop-crew for me by following https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/SETUP-WITH-CLAUDE.md"
 ```
 
 Claude Code then checks your computer, installs coop-crew into `~/coop-crew` and explains each step. When Claude Code
@@ -35,8 +35,10 @@ happened. Keep each message short.
   asking first.
 - Never put the student's name, email, phone or other personal details in a web search, a URL or a request.
 - Do not start `/setup` or ask about their profile here: that happens later, inside the coop-crew folder.
-- Use the version in the link you were given. Below, `REF` means the part after `/blob/` in that link (for example
-  `v1.2`). If the student only named the repository, use `v1.2`.
+- Use the version in the link you were given. Below, `REF` means the version in that link: the part right after
+  `dudailia/coop-crew/` (or after `/blob/` in a github.com link), for example `v1.2`. If the student only named the
+  repository, use `v1.2`. Read files with `curl -fsSL` or WebFetch on `raw.githubusercontent.com` links; the student may
+  not have the `gh` tool.
 
 ### Step 1. Say what will happen
 
@@ -83,7 +85,7 @@ session cannot run them. Tell the student exactly this, in your own short words:
 
 1. Type `/exit` to leave this session.
 2. Type `cd ~/coop-crew && claude`
-3. Claude Code asks whether they trust the files in this folder. The highlighted answer is "No, exit": press the down
+3. Claude Code asks "Is this a project you created or one you trust?". The highlighted answer is "No, exit": press the down
    arrow once to choose "Yes, I trust this folder", then press Enter. Trusting it turns on the crew's commands, its
    allowed tools and its safety guard.
 4. Then type `/tour` (a 3-minute tour of the crew), `/demo --offline` (the crew on a made-up student, in seconds), and

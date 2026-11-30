@@ -62,8 +62,8 @@ and an id closes an item without submitting it.
   other way, approving on your behalf, editing the record directly, and loading LinkedIn or NUworks pages.
 - **No invented facts.** Every number and name in a resume, answer or email must be in your confirmed facts or in the
   posting, or the build fails. Your work-authorization sentence is used word for word.
-- **Your data stays on your laptop.** Your profile, resumes and records are never committed or uploaded, and never go
-  into a web search.
+- **Your data stays on your laptop.** Your profile, resumes and records live in the coop-crew folder and are never
+  committed or put into a web search. The agents read them through your own Claude plan.
 
 ## How /stop works
 
@@ -73,6 +73,7 @@ does the same.
 
 ## Try it
 
-- `/demo --offline`: the whole flow on a made-up student, in a few seconds.
+- `/demo --offline`: a run on a made-up student, in a few seconds (rules in code stand in for the agents). `/demo`
+  does it with the real agents, in about 5 minutes.
 - `/setup`: make it yours, in about 10 minutes from your CV.
 - `/crew-doctor`: a health check, any time something seems wrong.

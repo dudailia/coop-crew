@@ -27,8 +27,8 @@ No API key.
    ```
    It checks git, Python, Node.js and Claude Code and prints the fix for anything missing (it installs no system
    software itself), then installs coop-crew into `~/coop-crew` and runs the health check. Running it again is safe.
-2. **Start it**: type `cd ~/coop-crew && claude`. Claude Code asks whether you trust the folder: the highlighted answer
-   is "No, exit", so press the down arrow to **Yes, I trust this folder**, then Enter.
+2. **Start it**: type `cd ~/coop-crew && claude`. Claude Code asks "Is this a project you created or one you trust?":
+   the highlighted answer is "No, exit", so press the down arrow to **Yes, I trust this folder**, then Enter.
 3. **Try it**: type `/tour` (a 3-minute tour), `/demo --offline` (the crew on a made-up student, in seconds), then
    `/setup` (about 10 minutes, starting from your CV as a PDF).
 
@@ -37,7 +37,7 @@ No API key.
 ([SETUP-WITH-CLAUDE.md](SETUP-WITH-CLAUDE.md)):
 
 ```
-claude "Set up coop-crew for me by following https://github.com/dudailia/coop-crew/blob/v1.2/SETUP-WITH-CLAUDE.md"
+claude "Set up coop-crew for me by following https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/SETUP-WITH-CLAUDE.md"
 ```
 
 First time in a terminal, or something did not work? Follow the [step-by-step version](#step-by-step) below.
