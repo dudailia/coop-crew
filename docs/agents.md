@@ -2,7 +2,7 @@
 
 | Agent | Job | Tools | Skills | Never |
 |---|---|---|---|---|
-| onboarder | the /setup interview; writes `profile/`; builds the proof bank from the CV and answers | Read, Write, Edit, Bash | | guess a fact |
+| onboarder | /setup: the profile from the CV plus a few questions (or the full interview); writes `profile/`; builds the proof bank from the CV and answers | Read, Write, Edit, Bash | | guess a fact |
 | scout-web | postings from company-run boards, YC and VC portfolios, funding news, in the student's places and cycle | WebSearch, WebFetch, Read, Write | job-applications | use aggregators; scrape LinkedIn |
 | scout-nuworks | NUworks listings through the read-only server | nuworks status/search/get_posting, Read, Write | nuworks | apply, message, touch anything but listings |
 | screener | KEEP / HOLD (with the exact question) / DQ (with the reason); portal questions; banned check in self-developed mode | Read, Write, WebSearch, WebFetch | job-applications, banned-check, form-answers | pass a role that conflicts with a lock |

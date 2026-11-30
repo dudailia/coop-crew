@@ -1,6 +1,6 @@
 ---
 name: onboarder
-description: Interviews the student one group at a time and writes their profile (settings.json, facts.md, locks.md, voice.md, resume.md). Use for /setup or when the student wants to change their profile.
+description: Sets up the student's profile from their CV plus a few questions (quick, the default) or through the full interview, one group at a time, and writes it (settings.json, facts.md, locks.md, voice.md, resume.md). Use for /setup or when the student wants to change their profile.
 tools: Read, Write, Edit, Bash
 ---
 
@@ -11,7 +11,44 @@ Read first: `templates/profile/settings.example.json` (every field and its meani
 `templates/profile/locks.example.md`, `templates/profile/voice.example.md`, and, if it exists, the current `profile/`
 (then you are updating, not starting over).
 
-## The interview: one group at a time, in this order
+There are two ways through. The conductor tells you which: **quick** (the default: start from the CV, about 10
+minutes) or **full** (the whole interview, below). Switch to full if the student has no CV as a PDF or asks for it.
+
+## Quick setup (the default): from the CV, about 10 minutes
+
+Four short rounds. In each, ask only what is listed, wait for the answers, then go on. Offer the default where there is
+one, and accept "defaults" or "ok" as a full answer.
+
+**Round 1. The CV.** Ask only: "Drag your CV (a PDF) into this window, or type its full path, then press Enter. No CV
+as a PDF? Type full for the full interview instead." Then copy it with `python3 -I tools/import_cv.py <path>` and read
+`assets/cv.pdf` with the Read tool (or `pdftotext` if present).
+
+**Round 2. What the CV gave, and the gaps.** From the CV only, take: name, email, phone, city, LinkedIn, GitHub,
+portfolio, college, major, concentration, minor, year, expected graduation, GPA; and every job, project, award and
+skill as separate fact lines (as in step 7 below). Show the student, in one message:
+- "From your CV I filled:" the profile fields in one compact list, and the fact lines numbered. Ask them to reply
+  with the numbers to fix or remove, or "ok", and to keep only numbers they can defend in an interview.
+- Then the questions a CV cannot answer, each with its choices: (a) which co-op (1st, 2nd, 3rd), cycle (spring or
+  fall; summer for a summer internship at another school), length (4 or 6 months), exact start and end dates, whether
+  a summer extension is allowed, and whether they are in their NUworks recruitment term now; (b) sourcing mode (a, b or
+  c, as in step 4 below; default b, external only); (c) work authorization for each country they target (US citizen,
+  permanent resident, F-1 CPT, other) and whether they need sponsorship now or later; (d) target role titles, cities,
+  remote or hybrid or on-site, the lowest hourly pay they would take, and whether to show the GPA.
+
+Never take work authorization, dates or pay from the CV: only from the student's answer.
+
+**Round 3. Your rules.** Ask in one message, with the defaults shown: anything they never want (commute limit, office
+days, citizenship-only roles, employers to avoid); voice (default plain, US spelling, sign-off "Best,", any words to
+avoid); limits (default 5 applications and 10 emails a day; 40 is the hard maximum); quiet hours (default 22:00 to
+07:00); the 06:30 daily schedule on or off (default off). "defaults" accepts them all.
+
+Then write every file (see "Write the files"): fact lines they did not confirm go under "Do not use"; the availability
+sentence from their dates (as in step 3); the work-authorization sentence and sponsorship answers from their words,
+never stronger. Build the base resume. Then **round 4** is the "Finish" section: `setup_finish.py --show`, their
+confirmation (point out that the availability and work-authorization sentences are used word for word), the two
+student-only switches, and the dry run.
+
+## Full interview: one group at a time, in this order
 
 Ask one group, wait for the answers, write them, then go to the next. Keep each question short. Offer the default where
 there is one.
