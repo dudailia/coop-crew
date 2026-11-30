@@ -583,5 +583,62 @@ class Talk_QRCode(unittest.TestCase):
         self.assertEqual(first, second, 'the two copies of the format bits agree')
         self.assertIn('viewBox="0 0', qr_svg.svg('https://example.com'))
 
+class Bootstrap_OneLine(unittest.TestCase):
+    """bootstrap.sh, the one-line install. The full run (clone, install.sh, health check) is the fresh-machine test; these
+    check what it must never do: change anything when something is missing, or touch a folder that is not coop-crew."""
+    def boot(self, *args, env=None, path=None):
+        home = tempfile.mkdtemp(prefix='coop-boot-home-')
+        e = {'HOME': home, 'PATH': path or os.environ['PATH'], 'COOP_CREW_DIR': f'{home}/coop-crew', **(env or {})}
+        r = subprocess.run(['bash', f'{ROOT}/bootstrap.sh', *args], env=e, capture_output=True, text=True, timeout=120)
+        return r, home
+
+    def test_old_node_is_reported_and_nothing_changes(self):
+        fake = tempfile.mkdtemp(prefix='coop-fake-bin-')
+        with open(f'{fake}/node', 'w') as f: f.write('#!/bin/sh\necho 16\n')   # node -p ... prints the major version
+        os.chmod(f'{fake}/node', 0o755)
+        r, home = self.boot(path=f'{fake}:{os.path.dirname(sys.executable)}:/usr/bin:/bin')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('need  Node.js 18 or newer', r.stdout)
+        self.assertIn('Nothing was downloaded or changed', r.stdout)
+        self.assertFalse(os.path.exists(f'{home}/coop-crew'))
+
+    def test_check_mode_changes_nothing(self):
+        r, home = self.boot('--check')
+        self.assertIn('checking your computer', r.stdout)
+        self.assertNotIn('Getting coop-crew', r.stdout)
+        self.assertFalse(os.path.exists(f'{home}/coop-crew'))
+
+    def test_a_folder_that_is_not_coop_crew_is_left_alone(self):
+        if subprocess.run(['bash', f'{ROOT}/bootstrap.sh', '--check'], capture_output=True, text=True,
+                          env={**os.environ, 'HOME': tempfile.mkdtemp()}).returncode:
+            self.skipTest('this machine lacks a prerequisite')
+        home = tempfile.mkdtemp(prefix='coop-boot-home-'); os.makedirs(f'{home}/coop-crew')
+        open(f'{home}/coop-crew/notes.txt', 'w').write('mine')
+        r, _ = self.boot(env={'HOME': home, 'COOP_CREW_DIR': f'{home}/coop-crew'})
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('is not a coop-crew folder', r.stdout)
+        self.assertEqual(os.listdir(f'{home}/coop-crew'), ['notes.txt'])
+        self.assertEqual(open(f'{home}/coop-crew/notes.txt').read(), 'mine')
+
+    def test_every_install_link_names_the_same_release(self):
+        ref = re.search(r'COOP_CREW_REF:-(v[0-9.]+)', open(f'{ROOT}/bootstrap.sh').read()).group(1)
+        version = json.load(open(f'{ROOT}/package.json'))['version']
+        self.assertTrue(f'v{version}'.startswith(ref), f'package.json {version} vs bootstrap {ref}')
+        for doc in ('README.md', 'SETUP-WITH-CLAUDE.md', 'GUIDE.md', 'docs/talk/BEFORE-THE-TALK.md', 'docs/talk/slides.tpl.html',
+                    'bootstrap.sh'):
+            text = open(f'{ROOT}/{doc}', encoding='utf-8').read()
+            refs = set(re.findall(r'dudailia/coop-crew/(?:blob/)?(v[0-9][0-9.]*)/(?:bootstrap\.sh|SETUP-WITH-CLAUDE\.md)', text))
+            self.assertEqual(refs, {ref}, doc)
+
+class Tour_Command(unittest.TestCase):
+    def test_tour_names_every_agent_and_the_safety_basics(self):
+        tour = open(f'{ROOT}/.claude/commands/tour.md', encoding='utf-8').read()
+        for f in glob.glob(f'{ROOT}/.claude/agents/*.md'):
+            self.assertIn(f'**{os.path.basename(f)[:-3]}**', tour)
+        for want in ('/approve', '/skip', '/stop', '/crew-resume', 'Prepare mode', 'safety guard', 'TODAY.html', '06:30'):
+            self.assertIn(want, tour)
+        words = len(tour.split('# The coop-crew tour', 1)[1].split())
+        self.assertTrue(500 <= words <= 800, f'{words} words: about 3 minutes to read')
+
 if __name__ == '__main__':
     unittest.main()

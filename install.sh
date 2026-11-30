@@ -55,4 +55,4 @@ python3 -I tools/pipeline.py init >/dev/null
 # ---- 5. health check ----
 python3 -I tools/crew_doctor.py --install || true
 say "Installed in $(( $(date +%s) - START )) s."
-say "Next step: run  claude  in this folder, then type  /setup   (or /demo to see it work with a sample student first)."
+[ -n "${COOP_BOOTSTRAP:-}" ] || say "Next step: run  claude  in this folder, then type  /tour , then  /demo --offline  to see it work, then  /setup ."
