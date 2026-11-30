@@ -8,7 +8,7 @@
 # What it does, in order:
 #   1. Checks git, Python 3.9+, Node.js 18+ (22+ for the form filler) and Claude Code. For anything missing it prints the
 #      fix for your system and stops. It never installs system software itself.
-#   2. Downloads coop-crew v1.2 into ~/coop-crew with git, or updates the copy already there. Your own files (profile/,
+#   2. Downloads coop-crew v1.2 (that release only, about 10 MB) into ~/coop-crew with git, or updates the copy already there. Your own files (profile/,
 #      assets/, data/, out/, logs/) are never touched, and if you changed coop-crew's files it leaves them as they are.
 #   3. Runs ./install.sh in that folder: the Node packages and Playwright's Chromium (about 280 MB, mostly the browser
 #      that makes the resume PDFs), then the health check.
@@ -141,8 +141,16 @@ coop_crew_bootstrap() {
   case "$DIR" in /mnt/[a-z]/*) note "$DIR is on the Windows drive, where WSL is very slow. Use your Linux home folder: unset COOP_CREW_DIR." ;; esac
   section "Getting coop-crew $REF into $(tilde "$DIR")"
   if [ ! -e "$DIR" ]; then
-    git -c advice.detachedHead=false clone --quiet --branch "$REF" "$REPO" "$DIR" || {
-      say "${R}Could not download coop-crew $REF.${N} Check your internet connection and paste the line again."; return 1; }
+    # Only the release itself (about 10 MB), not the whole history; one retry for a flaky network.
+    local TRY
+    for TRY in 1 2; do
+      if git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$REF" "$REPO" "$DIR"; then break; fi
+      rm -rf "$DIR"
+      if [ "$TRY" = 2 ]; then
+        say "${R}Could not download coop-crew $REF.${N} Check your internet connection and paste the line again."; return 1
+      fi
+      note "the download was interrupted; trying once more"
+    done
     ok "downloaded"
   elif [ ! -d "$DIR/.git" ] || [ ! -f "$DIR/tools/crew_doctor.py" ]; then
     say "${R}$(tilde "$DIR") already exists and is not a coop-crew folder.${N} Nothing was changed."
@@ -150,26 +158,43 @@ coop_crew_bootstrap() {
         "  curl -fsSL https://raw.githubusercontent.com/dudailia/coop-crew/$REF/bootstrap.sh | COOP_CREW_DIR=~/somewhere-else bash"
     return 1
   else
-    local ORIGIN; ORIGIN="$(git -C "$DIR" remote get-url origin 2>/dev/null || true)"
+    local ORIGIN LS=""; ORIGIN="$(git -C "$DIR" remote get-url origin 2>/dev/null || true)"
     if ! printf '%s' "$ORIGIN" | grep -qi 'dudailia/coop-crew'; then
       note "this copy comes from ${ORIGIN:-no remote}, not dudailia/coop-crew: using it as it is, not updating it."
     elif [ -n "$(git -C "$DIR" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
       note "you changed coop-crew's own files here, so it is not updating them. Using your copy as it is:"
       git -C "$DIR" status --short --untracked-files=no | sed 's/^/          /'
-    elif ! git -C "$DIR" fetch --quiet --tags --force origin; then
+    elif ! LS="$(git -C "$DIR" ls-remote origin "refs/tags/$REF" "refs/heads/$REF" 2>/dev/null)"; then
       note "could not reach GitHub to check for updates. Using the copy you have."
+    elif [ -z "$LS" ]; then
+      say "${R}coop-crew has no version called $REF.${N} Nothing was changed."; return 1
     else
-      local BEFORE TARGET; BEFORE="$(git -C "$DIR" rev-parse HEAD)"
-      if git -C "$DIR" rev-parse -q --verify "refs/tags/$REF^{commit}" >/dev/null; then
-        TARGET="$(git -C "$DIR" rev-parse "refs/tags/$REF^{commit}")"
-        [ "$BEFORE" = "$TARGET" ] || git -C "$DIR" -c advice.detachedHead=false checkout --quiet "$TARGET"
-      elif git -C "$DIR" rev-parse -q --verify "refs/remotes/origin/$REF" >/dev/null; then
-        git -C "$DIR" checkout --quiet "$REF" 2>/dev/null || git -C "$DIR" checkout --quiet -b "$REF" "origin/$REF"
-        git -C "$DIR" merge --quiet --ff-only "origin/$REF" 2>/dev/null || note "your $REF branch has your own commits; keeping them."
-      else
-        say "${R}coop-crew has no version called $REF.${N} Nothing was changed."; return 1
+      # A shallow copy (the default) fetches only what it needs; a full clone is left a full clone.
+      local DEPTH=() BEFORE TARGET; BEFORE="$(git -C "$DIR" rev-parse HEAD)"
+      [ "$(git -C "$DIR" rev-parse --is-shallow-repository 2>/dev/null)" = true ] && DEPTH=(--depth 1)
+      case "$LS" in
+        *refs/tags/*)
+          git -C "$DIR" fetch --quiet ${DEPTH[@]+"${DEPTH[@]}"} origin "+refs/tags/$REF:refs/tags/$REF" || {
+            note "could not download the update. Using the copy you have."; LS=""; }
+          if [ -n "$LS" ]; then
+            TARGET="$(git -C "$DIR" rev-parse "refs/tags/$REF^{commit}")"
+            [ "$BEFORE" = "$TARGET" ] || git -C "$DIR" -c advice.detachedHead=false checkout --quiet "$TARGET"
+          fi ;;
+        *)
+          [ "${#DEPTH[@]}" -gt 0 ] && DEPTH=(--depth 50)
+          git -C "$DIR" fetch --quiet ${DEPTH[@]+"${DEPTH[@]}"} origin "+refs/heads/$REF:refs/remotes/origin/$REF" || {
+            note "could not download the update. Using the copy you have."; LS=""; }
+          if [ -n "$LS" ]; then
+            TARGET="$(git -C "$DIR" rev-parse "refs/remotes/origin/$REF")"
+            if [ "$BEFORE" = "$TARGET" ]; then :
+            elif git -C "$DIR" merge-base --is-ancestor "$BEFORE" "$TARGET" 2>/dev/null; then
+              git -C "$DIR" checkout --quiet -B "$REF" "$TARGET"
+            else note "this copy has commits of your own that $REF does not have; keeping your copy."; fi
+          fi ;;
+      esac
+      if [ -n "$LS" ]; then
+        if [ "$BEFORE" = "$(git -C "$DIR" rev-parse HEAD)" ]; then ok "already up to date ($REF)"; else ok "updated to $REF"; fi
       fi
-      if [ "$BEFORE" = "$(git -C "$DIR" rev-parse HEAD)" ]; then ok "already up to date ($REF)"; else ok "updated to $REF"; fi
     fi
   fi
 
