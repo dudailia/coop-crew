@@ -47,8 +47,8 @@ Corrected lines (replacing the ones the fact-check marked wrong):
 >   one-line install checks them. Claude Code needs a paid Claude plan; coop-crew is tested on Pro and Max. The free
 >   plan doesn't include Claude Code.
 > - Install: install Claude Code (`curl -fsSL https://claude.ai/install.sh | bash`), run `claude` and sign in. Then
->   paste the one line above. It downloads about 290 MB in all (10 MB of coop-crew, the rest mostly the browser engine
->   that makes resume PDFs), so do it the day before.
+>   paste the one line above. It downloads about 290 MB (10 MB of coop-crew, the rest mostly the browser engine that
+>   makes resume PDFs) and uses about 700 MB of disk, so do it the day before. On home Wi-Fi it took under a minute.
 > - The offline demo needs no Claude account: after the one line, `cd ~/coop-crew && python3 -I tools/demo.py run
 >   --offline`, then open the `demo/TODAY.html` it prints. It shows the morning page, a review pack and the one-page
 >   resume for a made-up student, using saved job boards and fixed rules in place of the agents.
