@@ -602,6 +602,16 @@ class Bootstrap_OneLine(unittest.TestCase):
         self.assertIn('Nothing was downloaded or changed', r.stdout)
         self.assertFalse(os.path.exists(f'{home}/coop-crew'))
 
+    def test_python_38_gets_the_ubuntu_fix(self):
+        fake = tempfile.mkdtemp(prefix='coop-fake-bin-')
+        with open(f'{fake}/python3', 'w') as f:   # Ubuntu 20.04's Python: 3.8, too old
+            f.write('#!/bin/sh\ncase "$*" in *version_info*) exit 1 ;; *platform*) echo 3.8.10 ;; esac\n')
+        os.chmod(f'{fake}/python3', 0o755)
+        r, home = self.boot(path=f'{fake}:{os.environ["PATH"]}')
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn('need  Python 3.9 or newer (you have 3.8.10)', r.stdout)
+        self.assertFalse(os.path.exists(f'{home}/coop-crew'))
+
     def test_check_mode_changes_nothing(self):
         r, home = self.boot('--check')
         self.assertIn('checking your computer', r.stdout)

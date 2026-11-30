@@ -2,6 +2,30 @@
 
 What changed in each release. Dates are when the release was published.
 
+## v1.2 (30 November 2026)
+
+A smoother first run for the workshop. The crew, its rules and its safety are unchanged: nothing is submitted or sent
+until the student approves that exact item.
+
+- **One-line install**, pinned to the release: `curl -fsSL https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/bootstrap.sh | bash`.
+  `bootstrap.sh` checks git, Python 3.9+, Node.js 18+ (22+ for the form filler) and Claude Code, and prints the fix for
+  anything missing for macOS, Linux or WSL (it installs no system software itself). It downloads only the release (about
+  10 MB, with one retry) into `~/coop-crew` or updates the copy there, runs `./install.sh` and the health check, and
+  prints what to type next, including the folder trust prompt. Running it again changes nothing that is right; it never
+  touches a folder that is not coop-crew, files you changed, or commits of your own. `--check` only checks.
+- **"Just ask Claude"**: `SETUP-WITH-CLAUDE.md` is a guide Claude Code follows when a student pastes one sentence; it
+  checks the computer, reads and runs the bootstrap, and explains each step. `claude "<sentence>"` starts it in one line.
+- **`/setup` starts from the CV**: it reads the PDF, shows what it filled (contact details, program, every fact line),
+  and asks only what a CV cannot say: co-op dates, sourcing mode, work authorization, targets, then rules with defaults.
+  About 10 minutes; `/setup --full` keeps the whole interview. A CV path dragged into the terminal (spaces escaped)
+  now works.
+- **`/tour`**: a 3-minute plain-English tour of the agents, a run, the morning page, approving, the guard, prepare mode
+  and `/stop`.
+- The offline demo's summary counts every kept role ("3 kept, 2 dropped. Of the kept: 1 ready for review, ...").
+- The README quickstart, GUIDE.md, BEFORE-THE-TALK.md and slides 10 to 12 lead with the one line;
+  `docs/talk/WORKSHOP-WRITEUP-CHANGES.md` lists what changed for attendees.
+- CI also runs the one-line install twice on Ubuntu 22.04, Ubuntu 24.04 and macOS.
+
 ## v1.1 (23 November 2026)
 
 Easier to start, easier to watch, the same crew. No change to what the crew does or to any safety rule.

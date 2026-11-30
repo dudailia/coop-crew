@@ -33,3 +33,29 @@ jobs:
         run: npm run test:nuworks
       - name: Personal-data scan (files and history)
         run: python3 -I tools/pii_scan.py
+
+  bootstrap:
+    # The one-line install (bootstrap.sh) run twice from this commit, as a student would on a new machine: the second
+    # run must change nothing and still end with 0 problems. Ubuntu stands in for WSL.
+    name: One-line install (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, macos-15]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run bootstrap.sh twice
+        run: |
+          git branch -f ci-bootstrap HEAD
+          export COOP_CREW_REPO="file://$GITHUB_WORKSPACE" COOP_CREW_REF=ci-bootstrap COOP_CREW_DIR="$RUNNER_TEMP/coop-crew"
+          bash bootstrap.sh | tee first.log
+          grep -q "coop-crew is installed" first.log
+          bash bootstrap.sh | tee second.log
+          grep -q "Health check: 0 problems" second.log
+          test -z "$(git -C "$COOP_CREW_DIR" status --porcelain --untracked-files=no)"
