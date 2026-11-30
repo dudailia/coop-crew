@@ -393,11 +393,11 @@ em.hl { font-style: normal; color: var(--lamp); }
 <section class="slide">
   <div class="kicker reveal d1">install</div>
   <h2 class="reveal d1">One line</h2>
-  <div class="terminal reveal d2"><span class="p">$</span> git clone https://github.com/dudailia/coop-crew \<br>&nbsp;&nbsp;&nbsp;&nbsp;&amp;&amp; cd coop-crew &amp;&amp; ./install.sh &amp;&amp; claude</div>
+  <div class="terminal reveal d2" style="font-size:29px;padding:44px 52px;white-space:nowrap"><span class="p">$</span> curl -fsSL https://raw.githubusercontent.com/<wbr>dudailia/coop-crew/v1.2/bootstrap.sh | bash<br><span class="p">$</span> cd ~/coop-crew &amp;&amp; claude <span class="c">&nbsp;&nbsp;# then: Yes, I trust this folder</span></div>
   <div class="steps">
-    <div class="step reveal d3"><b>/demo</b>five minutes on a made-up student</div>
-    <div class="step reveal d4"><b>/setup</b>a thirty-minute interview, your profile</div>
-    <div class="step reveal d5"><b>/run</b>then twenty minutes a day in TODAY.html</div>
+    <div class="step reveal d3"><b>/tour</b>three minutes: the crew, the morning page, approving</div>
+    <div class="step reveal d4"><b>/demo --offline</b>the crew on a made-up student, in seconds</div>
+    <div class="step reveal d5"><b>/setup</b>ten minutes from your CV, then /run each day</div>
   </div>
   <div class="num">10</div>
 </section>
@@ -409,10 +409,10 @@ em.hl { font-style: normal; color: var(--lamp); }
   <div class="needs">
     <div class="need reveal d2"><span class="k">os</span><div>Mac, Linux, or Windows with WSL</div></div>
     <div class="need reveal d3"><span class="k">ai</span><div>Claude Code on a paid plan <span>(Pro or Max), no API key</span><br><span class="mono" style="font-size:.64em;white-space:nowrap">curl -fsSL https://claude.ai/install.sh | bash</span></div></div>
-    <div class="need reveal d4"><span class="k">sw</span><div>Python 3.9+, Node 18+ <span>(22+ for the form filler)</span>, git</div></div>
+    <div class="need reveal d4"><span class="k">sw</span><div>Python 3.9+, Node 18+ <span>(22+ for the form filler)</span>, git <span>(the one line checks them)</span></div></div>
     <div class="need reveal d5"><span class="k">cv</span><div>Your CV as a PDF</div></div>
     <div class="need reveal d6"><span class="k">opt</span><div>Apple Mail <span>(else .eml drafts you send yourself)</span></div></div>
-    <div class="need reveal d7"><span class="k">time</span><div>30 minutes once, 20 a day</div></div>
+    <div class="need reveal d7"><span class="k">time</span><div>20 minutes once, 20 a day</div></div>
   </div>
   <div class="num">11</div>
 </section>
@@ -423,7 +423,7 @@ em.hl { font-style: normal; color: var(--lamp); }
     <div class="qr reveal d2">{{QR_SVG}}</div>
     <div>
       <div class="kicker reveal d1">get it</div>
-      <h2 class="reveal d2">Scan, clone, run /demo</h2>
+      <h2 class="reveal d2">Scan, paste one line, run /tour</h2>
       <p class="url reveal d3">github.com/<br>dudailia/coop-crew</p>
       <p class="lead reveal d4" style="margin-top:40px">MIT licensed. Your data never leaves your laptop.</p>
     </div>

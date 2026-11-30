@@ -18,20 +18,27 @@ one-page resume, the form answers and any outreach email. You read one page in t
 
 ## Quickstart
 
-You need a Mac, Linux, or Windows with WSL, and a paid Claude plan (Pro or Max). No API key.
+You need a Mac, Linux (Ubuntu 22.04 or newer), or Windows with WSL, and Claude Code on a paid Claude plan (Pro or Max).
+No API key.
 
-1. **Install Claude Code**, then run `claude` once to sign in:
+1. **Install coop-crew with one line** in a terminal ([read the script first](https://github.com/dudailia/coop-crew/blob/v1.2/bootstrap.sh)):
    ```
-   curl -fsSL https://claude.ai/install.sh | bash
+   curl -fsSL https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/bootstrap.sh | bash
    ```
-2. **Get coop-crew** (about 5 minutes):
-   ```
-   git clone https://github.com/dudailia/coop-crew
-   cd coop-crew
-   ./install.sh
-   ```
-3. **Start it**: type `claude` in the folder, choose **Yes, I trust this folder**, then type `/demo --offline` to see
-   it work on a made-up student, and `/setup` to make it yours.
+   It checks git, Python, Node.js and Claude Code and prints the fix for anything missing (it installs no system
+   software itself), then installs coop-crew into `~/coop-crew` and runs the health check. Running it again is safe.
+2. **Start it**: type `cd ~/coop-crew && claude`. Claude Code asks whether you trust the folder: the highlighted answer
+   is "No, exit", so press the down arrow to **Yes, I trust this folder**, then Enter.
+3. **Try it**: type `/tour` (a 3-minute tour), `/demo --offline` (the crew on a made-up student, in seconds), then
+   `/setup` (about 10 minutes, starting from your CV as a PDF).
+
+**Rather ask Claude?** With Claude Code installed and signed in (`curl -fsSL https://claude.ai/install.sh | bash`, then
+`claude`), run this line and Claude Code checks your computer, installs coop-crew and explains each step
+([SETUP-WITH-CLAUDE.md](SETUP-WITH-CLAUDE.md)):
+
+```
+claude "Set up coop-crew for me by following https://github.com/dudailia/coop-crew/blob/v1.2/SETUP-WITH-CLAUDE.md"
+```
 
 First time in a terminal, or something did not work? Follow the [step-by-step version](#step-by-step) below.
 
@@ -73,7 +80,8 @@ Type these inside Claude Code, in the coop-crew folder.
 
 | Command | What it does |
 |---|---|
-| `/setup` | The interview, your profile, optional schedules, then a dry run |
+| `/tour` | A 3-minute tour: the agents, the morning page, approving, the safety guard, `/stop` |
+| `/setup` | Your profile from your CV and a few questions (about 10 minutes; `/setup --full` for the whole interview), optional schedules, then a dry run |
 | `/run` | One full daily cycle: inbox, scouts, screening, research, resumes, review packs, outreach drafts |
 | `/today` | Opens TODAY.html, MORNING.md and needs-reply.html |
 | `/approve <ids>` | Approves those applications or emails, and nothing else |
@@ -119,7 +127,7 @@ flowchart TD
 4. **`/approve <id>`** is the only way anything leaves: the applicant re-checks that form and submits it, and an approved
    email goes out in its send window.
 
-Twelve agents in `.claude/agents/`, six skills in `.claude/skills/`, nine commands in `.claude/commands/`, Python
+Twelve agents in `.claude/agents/`, six skills in `.claude/skills/`, ten commands in `.claude/commands/`, Python
 tools (standard library only) in `tools/`. More in [docs/architecture.md](docs/architecture.md) and
 [docs/agents.md](docs/agents.md).
 
@@ -147,18 +155,20 @@ New to Claude Code? Start here. Each step says what you should see.
    ./install.sh
    ```
    The installer checks Python, Node and git, installs what the crew needs, runs a health check and prints one next
-   step. On Windows, run `.\install.ps1` in PowerShell instead.
+   step. On Windows, run `.\install.ps1` in PowerShell instead. The Quickstart's one line (`bootstrap.sh`) does this
+   step for you, into `~/coop-crew`.
 4. **Start Claude Code in the folder**: type `claude`. It asks whether you trust this folder and lists the permissions
    and the hook the folder sets up: those are the crew's allowed tools and its safety guard. The highlighted answer is
    "No, exit", so press the down arrow to choose **Yes, I trust this folder**, then Enter. The crew's permissions and its
    safety hook load only in a trusted folder.
-5. **Watch the demo**: type `/demo`. In about five minutes the crew works on a made-up student and opens `TODAY.html`.
+5. **Take the tour, then watch the demo**: type `/tour` for a 3-minute walkthrough of the crew. Then type `/demo`. In about five minutes the crew works on a made-up student and opens `TODAY.html`.
    It submits and sends nothing. Short on time, or the network is slow? Type `/demo --offline`: the same pages in a few
    seconds, from cached boards and rules in code instead of agents. No Claude access at all? Run
    `python3 -I tools/demo.py run --offline` in a terminal.
-6. **Make it yours**: type `/setup`. A 30-minute interview, one group of questions at a time (program, co-op dates,
-   work authorization, targets, the facts you can defend, your rules, your voice). Then `/run` each morning, or turn
-   on the 06:30 schedule at the end of `/setup`.
+6. **Make it yours**: type `/setup` and give it your CV as a PDF (drag the file into the window). It fills your
+   profile from the CV, shows you what it filled, and asks only what a CV cannot say: co-op dates, work authorization,
+   targets and your rules. About 10 minutes. No CV, or want every question? `/setup --full` runs the whole interview
+   (about 30 minutes). Then `/run` each morning, or turn on the 06:30 schedule at the end of `/setup`.
 
 Something wrong? Type `/crew-doctor`. [GUIDE.md](GUIDE.md) has every step in detail;
 [docs/talk/BEFORE-THE-TALK.md](docs/talk/BEFORE-THE-TALK.md) lists common install errors and their fixes.

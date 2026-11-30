@@ -17,9 +17,19 @@ until you approve that exact item.
 | Your CV as a PDF | | The version you want employers to see |
 | Apple Mail (Mac only, optional) | Free | Otherwise outreach writes `.eml` drafts you send from your own client |
 
-About 30 minutes, most of it the interview.
+About 20 minutes: the install, then a 10-minute `/setup` from your CV.
 
 ## 1. Install
+
+One line ([read it first](https://github.com/dudailia/coop-crew/blob/v1.2/bootstrap.sh)):
+
+```
+curl -fsSL https://raw.githubusercontent.com/dudailia/coop-crew/v1.2/bootstrap.sh | bash
+```
+
+It checks git, Python, Node.js and Claude Code, prints the fix for anything missing and stops (it never installs system
+software itself), clones coop-crew into `~/coop-crew` (or updates it), runs `./install.sh`, and prints what to type
+next. Run it again any time: it updates and re-checks. `... | bash -s -- --check` only checks. By hand, the same is:
 
 ```
 git clone https://github.com/dudailia/coop-crew && cd coop-crew && ./install.sh && claude
@@ -34,15 +44,28 @@ The first time you run `claude` in the folder, accept the trust dialog: the high
 the down arrow to choose "Yes, I trust this folder", then Enter. The crew's permissions and safety hook load only in a
 trusted folder.
 
-## 2. Try the demo (optional, 5 minutes)
+## 2. Take the tour and try the demo (optional, 3 + 5 minutes)
 
-Type `/demo`. The crew scouts three public company boards, judges five roles for a made-up student, researches two,
+Type `/tour` for a 3-minute walkthrough: every agent, what a run does, the morning page, what approving means, the
+safety guard, prepare mode and `/stop`. Then type `/demo`. The crew scouts three public company boards, judges five roles for a made-up student, researches two,
 builds one resume and one review pack, and opens TODAY.html. It sends and submits nothing. `/demo --offline` does the
 same in seconds, from cached boards and rules in code, with no agents and no network.
 
-## 3. /setup: the interview
+## 3. /setup: your profile
 
-Type `/setup`. The onboarder asks one group at a time, never guesses, and writes "ask me" for anything you skip:
+Type `/setup`. The quick way (the default, about 10 minutes) starts from your CV:
+
+1. Drag your CV (a PDF) into the window, or type its path.
+2. The onboarder shows what it took from the CV (contact details, program, every job, project, award and skill as a
+   numbered fact line) and you confirm or fix it, keeping only numbers you can defend. Then it asks what a CV cannot
+   say: your co-op (which one, cycle, length, exact dates, NUworks recruitment term), sourcing mode, work authorization
+   per country, and your targets and pay floor.
+3. Your rules in one go, with defaults: things you never want, voice, daily limits, quiet hours, the schedule.
+4. The whole profile to confirm, then the dry run.
+
+Work authorization, dates and pay always come from your answers, never from the CV. `/setup --full` (or no CV) runs the
+whole interview instead, one group at a time, about 30 minutes. The onboarder never guesses, and writes "ask me" for
+anything you skip:
 
 1. You: name, email, phone (optional), LinkedIn, GitHub, portfolio.
 2. Program: college, major, concentration, minor, year, graduation, GPA (and whether to show it).
