@@ -8,9 +8,9 @@ summarize or add to it, run no tools, and write nothing before or after it.
 
 # The coop-crew tour
 
-**The idea.** coop-crew is a team of AI helpers that does the repetitive parts of a co-op search: finding roles,
-checking them against your rules, researching the company, and preparing a one-page resume and the form answers for
-each one. It runs inside Claude Code on your own Claude plan. You make every decision. **Nothing is submitted or sent
+**The idea.** coop-crew is a team of AI helpers for the repetitive parts of a co-op search: finding roles, checking
+them against your rules, researching each company, and preparing a one-page resume and the form answers. It runs in
+Claude Code on your own Claude plan. You make every decision. **Nothing is submitted or sent
 until you approve that exact item.**
 
 ## The crew
@@ -19,10 +19,9 @@ Your Claude Code session is the conductor: it hands each helper (an "agent") one
 
 - **onboarder** runs `/setup`: it reads your CV, asks what a CV cannot tell it (dates, work authorization, rules) and
   writes your private profile.
-- **inbox** reads your email without changing anything (Apple Mail, or emails you save as files): replies, deadlines,
-  interview invites, and your NUworks job alerts.
-- **scout-web** finds new co-op and internship postings on company job boards (Greenhouse, Lever, Ashby and others) and
-  in startup portfolios. Never LinkedIn, never job aggregators.
+- **inbox** reads your email without changing it: replies, deadlines, interview invites, your NUworks job alerts.
+- **scout-web** finds new postings on company job boards (Greenhouse, Lever, Ashby and others) and in startup
+  portfolios. Never LinkedIn, never job aggregators.
 - **screener** checks each role against your dates, cycle, city, work authorization, pay floor and rules. It keeps it,
   drops it with the reason, or asks you one exact question.
 - **researcher** writes 3 to 6 facts about the company from the posting and the company's own site.
@@ -42,10 +41,9 @@ applicant (it fills forms), the sender, tracker. The applicant submits, and the 
 
 ## The morning page
 
-`/today` opens **TODAY.html**. At the top: questions only you can answer, such as "this role says on-site 5 days, your
-rule says 3: keep it?". Below: one review pack per application, with the company facts, the resume, the answers, any
-soft flags you should know about, and a field log that shows every form field and where its value came from. Each pack
-has an id. Plan on about 20 minutes with coffee.
+`/today` opens **TODAY.html**. At the top: questions only you can answer, such as "on-site 5 days, your rule says 3:
+keep it?". Below: one review pack per application, with the company facts, the resume, the answers, soft flags, and a
+field log showing every form field and where its value came from. Each pack has an id. Plan on 20 minutes.
 
 ## What approving means
 
@@ -56,8 +54,8 @@ and an id closes an item without submitting it.
 
 ## Prepare mode and the safety guard
 
-- **Prepare mode is the default.** Forms are filled and emails are saved as drafts. Sending email automatically is a
-  setting you change yourself, and works with Apple Mail only.
+- **Prepare mode is the default.** Forms are filled and emails saved as drafts. Sending email automatically is a
+  setting only you change (Apple Mail only).
 - **A safety guard checks every action an agent tries**, in code, not on trust. It blocks submitting or sending any
   other way, approving on your behalf, editing the record directly, and loading LinkedIn or NUworks pages.
 - **No invented facts.** Every number and name in a resume, answer or email must be in your confirmed facts or in the
