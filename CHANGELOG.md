@@ -24,6 +24,24 @@ until the student approves that exact item.
 - The offline demo's summary counts every kept role ("3 kept, 2 dropped. Of the kept: 1 ready for review, ...").
 - The README quickstart, GUIDE.md, BEFORE-THE-TALK.md and slides 10 to 12 lead with the one line;
   `docs/talk/WORKSHOP-WRITEUP-CHANGES.md` lists what changed for attendees.
+
+**Fixes (4 December 2026; the v1.2 tag now points at them, found on a fresh v1.2 install):**
+
+- **`/approve`, `/skip` and `/crew-resume` work.** Their tool now runs as part of the command the student types (each
+  command's `allowed-tools` line), before the model sees anything. Before, in auto mode, Claude Code handed that line to
+  the model, and the guard rightly blocked the model from approving, skipping or resuming, so the commands never worked.
+  Every command with an inline line (`/today`, `/stop`, `/demo`, `/setup`, `/crew-doctor`, `/run`) now runs it the
+  same way in every permission mode.
+- **Still only the student approves, skips or resumes.** The model cannot start those three commands
+  (`disable-model-invocation`), and the guard blocks its Skill calls to them, its runs of the approve, skip and resume
+  tools, renaming or deleting a stop file, writing `APPROVE.txt`, and editing the command files. Tests prove each.
+- **`/crew-resume` works while the kill switch is on.** It removes every stop file (`STOP` in the folder, `demo/STOP`,
+  `~/STOP-AGENTS`) and says which ones it removed.
+- **Item numbers.** `/today`, TODAY.html and MORNING.md number every item. `/approve 3`, `/skip 4` and several at once
+  (`/approve 3 5`) take those numbers, as well as full ids. A number never changes or comes back, so a number from an
+  older page cannot land on a different item. Before your first `/run`, `/today` also lists the last `/demo`'s numbered
+  items, marked as practice.
+- **Demo items can't be approved or skipped**, by number or by id, and `/approve` says so plainly.
 - CI also runs the one-line install twice on Ubuntu 22.04, Ubuntu 24.04 and macOS.
 
 ## v1.1 (23 November 2026)

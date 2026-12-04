@@ -2,6 +2,7 @@
 description: A five-minute demo of the crew on a sample student (or your own profile after /setup). Scouts 3 public boards, judges 5 roles, researches 2, builds 1 one-page resume and 1 review pack, opens TODAY.html. Never sends or submits anything.
 argument-hint: "[--offline]"
 disable-model-invocation: true
+allowed-tools: Bash(python3 -I tools/demo.py:*)
 ---
 !`python3 -I tools/demo.py start $ARGUMENTS`
 

@@ -19,7 +19,7 @@ code, in `tools/`, not only in prompts.
  10 send         send_due.py (approved ids only, in windows; drafts in prepare mode)
  11 tracker      build_today.py, build_tracker.py, morning.py
 
-/approve <ids> -> approve.py (the student's command) -> applicant.py submit <exactly those ids>
+/approve <numbers or ids> -> approve.py (run by the command the student types) -> applicant.py submit <exactly those ids>
 ```
 
 ## The two doors

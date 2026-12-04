@@ -2,6 +2,7 @@
 description: Set up coop-crew for you, starting from your CV as a PDF (about 10 minutes), then a dry run. /setup --full runs the whole interview instead.
 argument-hint: "[--full]"
 disable-model-invocation: true
+allowed-tools: Bash(python3 -I tools/crew_doctor.py:*)
 ---
 !`python3 -I tools/crew_doctor.py --install || true`
 

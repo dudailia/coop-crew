@@ -42,6 +42,8 @@ create table if not exists approvals (
   primary key (id, kind));
 create table if not exists events (
   n integer primary key autoincrement, at text not null, kind text not null, ref text not null, detail text default '');
+create table if not exists items (
+  n integer primary key autoincrement, id text unique not null, at text);
 """
 
 def db():
@@ -182,6 +184,59 @@ def email_status(c, eid, status, why, **extra):
     sets = ', '.join(['status = ?'] + [f'{k} = ?' for k in extra])
     c.execute(f'update emails set {sets} where id = ?', [status, *extra.values(), eid])
     event(c, 'email-status', eid, f'{status}: {why}')
+
+# ---- item numbers: what /today and TODAY.html show, so the student can type /approve 3 or /skip 4 ----
+# A number is given to an item the first time a page shows it and never changes or comes back: item 3 is always the same
+# role or email, so a number typed from an older page can never land on a different item.
+def item_no(c, xid):
+    r = c.execute('select n from items where id = ?', (xid,)).fetchone()
+    if r: return r['n']
+    c.execute('insert into items(id, at) values (?, ?)', (xid, stamp())); c.commit()
+    return c.execute('select n from items where id = ?', (xid,)).fetchone()['n']
+
+def today_items(c):
+    """Everything TODAY.html shows with an Approve or Skip button, in page order, numbered: [(n, kind, row)]."""
+    roles = [dict(r) for r in c.execute("select * from roles order by deadline = '', deadline, found_at")]
+    holds = [('hold', r) for r in roles if r['status'] == 'hold']
+    packs = [('pack', r) for r in roles if r['status'] in ('ready', 'blocked', 'approved') and r['channel'] != 'nuworks']
+    nuw = [('nuworks', r) for r in roles if r['channel'] == 'nuworks' and r['status'] in ('ready', 'approved', 'keep', 'researched', 'tailored')]
+    mails = [('email', x) for x in emails() if x['status'] == 'planned' and not x['approved']]
+    return [(item_no(c, r['id']), kind, r) for kind, r in holds + packs + nuw + mails]
+
+def resolve(c, token):
+    """An item number (3 or #3) or an id -> (id or None, its number or None, problem or None)."""
+    t = token.strip().lstrip('#')
+    if re.fullmatch(r'\d{1,6}', t):
+        r = c.execute('select id from items where n = ?', (int(t),)).fetchone()
+        is_id = c.execute('select 1 from roles where id = ? union select 1 from emails where id = ?', (t, t)).fetchone()
+        if r and is_id and r['id'] != t: return None, None, f'is both item {t} and an id: use the full id from TODAY.html'
+        if r: return r['id'], int(t), None
+        if not is_id: return None, None, None
+        token = t
+    r = c.execute('select n from items where id = ?', (token,)).fetchone()
+    return token, (r['n'] if r else None), None
+
+DEMO_DIR = os.path.abspath(os.environ.get('COOP_DEMO_DIR') or f'{K.ROOT}/demo')  # COOP_DEMO_DIR: tests only
+def is_demo_state(): return os.path.realpath(K.STATE) == os.path.realpath(DEMO_DIR)
+def demo_item(token):
+    """The demo item (the sample student's practice run) that a number or id names, as 'Company, Title', or None."""
+    p = f'{DEMO_DIR}/data/pipeline.sqlite'
+    if not os.path.exists(p): return None
+    try:
+        c = sqlite3.connect(f'file:{p}?mode=ro', uri=True); c.row_factory = sqlite3.Row
+        t = token.strip().lstrip('#')
+        if re.fullmatch(r'\d{1,6}', t):
+            has = c.execute("select 1 from sqlite_master where name = 'items'").fetchone()
+            r = c.execute('select id from items where n = ?', (int(t),)).fetchone() if has else None
+            if r: token = r['id']
+        r = c.execute('select company, title from roles where id = ?', (token,)).fetchone()
+        if r: return f'{r["company"]}, {r["title"]}'
+        e = c.execute('select company, kind from emails where id = ?', (token,)).fetchone()
+        if e: return f'{"LinkedIn note" if e["kind"] == "linkedin" else "email"} to {e["company"]}'
+    except sqlite3.Error: return None
+    return None
+DEMO_NOTE = ("it is a demo item (the sample student's practice run), and demo items can't be {verb}. "
+             "/approve and /skip work on your own items, numbered in TODAY.html after /setup and /run")
 
 # ---- approvals: written only by tools/approve.py (from /approve) or read from APPROVE.txt, which the student writes ----
 def file_approvals():

@@ -131,8 +131,8 @@ off` turns it off.
 2. Read MORNING.md: questions for you (HOLD), replies, deadlines, interview invites.
 3. Answer what needs you in needs-reply.html (the suggested replies are never sent).
 4. Review TODAY.html. Each pack has the Company brief, the resume, the answers, soft flags, the named person and a draft
-   note, what was filled from your profile, and the field log. Approve what is right: `/approve <id> <id>`. Skip the rest:
-   `/skip <id>`.
+   note, what was filled from your profile, and the field log. Approve what is right by its number: `/approve 3 5`. Skip the
+   rest: `/skip 4`. Full ids work too.
 5. NUworks roles: click "Apply in NUworks" and apply there yourself with the resume from the pack.
 6. LinkedIn notes: send them yourself (copy button in TODAY.html).
 7. In prepare mode, send the email drafts from Mail Drafts (or your `.eml` files in `data/outbox/`), then record each
@@ -143,7 +143,8 @@ five in a row need none, and after that until you relax it.
 
 ## 5. Stop at any time
 
-`/stop` stops everything at its next step; `/crew-resume` turns it off. `touch ~/STOP-AGENTS` works too.
+`/stop` stops everything at its next step; `/crew-resume` turns it off (it removes `STOP` and `~/STOP-AGENTS`, and says which).
+`touch ~/STOP-AGENTS` stops it too.
 `python3 -I tools/schedule.py uninstall` removes the schedules. See SECURITY.md.
 
 ## Files

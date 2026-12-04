@@ -84,10 +84,10 @@ Type these inside Claude Code, in the coop-crew folder.
 | `/setup` | Your profile from your CV and a few questions (about 10 minutes; `/setup --full` for the whole interview), optional schedules, then a dry run |
 | `/run` | One full daily cycle: inbox, scouts, screening, research, resumes, review packs, outreach drafts |
 | `/today` | Opens TODAY.html, MORNING.md and needs-reply.html |
-| `/approve <ids>` | Approves those applications or emails, and nothing else |
-| `/skip <ids>` | Closes items without submitting |
+| `/approve <numbers>` | Approves those items and nothing else: the numbers in `/today` and TODAY.html (`/approve 3`, or `/approve 3 5`); full ids work too |
+| `/skip <numbers>` | Closes those items without submitting (`/skip 4`) |
 | `/stop` | Kill switch on: every job stops at its next step |
-| `/crew-resume` | Kill switch off |
+| `/crew-resume` | Kill switch off: removes `STOP` and `~/STOP-AGENTS`, and says which |
 | `/demo` | The five-minute demo on a sample student (`/demo --offline`: the same in seconds, no agents) |
 | `/crew-doctor` | Health check: tools, logins, schedules, disk, kill switch, last run |
 

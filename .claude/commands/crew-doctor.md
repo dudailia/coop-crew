@@ -1,6 +1,7 @@
 ---
 description: Health check for coop-crew. Tools, logins, schedules, disk, kill switch, last run.
 disable-model-invocation: true
+allowed-tools: Bash(python3 -I tools/crew_doctor.py:*)
 ---
 !`python3 -I tools/crew_doctor.py || true`
 

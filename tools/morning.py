@@ -26,11 +26,17 @@ def build():
             f'- submitted: {sum(1 for x in ev if x["kind"] == "status" and "-> submitted" in x["detail"])}',
             f'- drafts saved or emails sent: {sum(1 for x in ev if x["kind"] == "email-status" and x["detail"].split(":")[0] in ("sent", "drafted", "followup-drafted", "followup-sent"))}', '']
     holds = c.execute("select id, company, title, hold_question from roles where status = 'hold'").fetchall()
-    if holds: out += ['## Questions for you'] + [f"- `{r['id']}` {r['company']}, {r['title']}: {r['hold_question']}" for r in holds] + ['']
+    if holds: out += ['## Questions for you'] + [f"- **{P.item_no(c, r['id'])}.** {r['company']}, {r['title']} (`{r['id']}`): {r['hold_question']}" for r in holds] + ['']
+    # the same numbers as TODAY.html: /approve 3 and /skip 4 take them
+    items = P.today_items(c)
+    num = {r['id']: n for n, _, r in items}
     ready = c.execute("select id, company, title from roles where status = 'ready'").fetchall()
-    out += [f'## Ready for your review: {len(ready)}'] + [f"- `{r['id']}` {r['company']}, {r['title']}" for r in ready] + ['']
+    out += [f'## Ready for your review: {len(ready)}'] + [f"- {('**' + str(num[r['id']]) + '.** ') if r['id'] in num else ''}{r['company']}, {r['title']} (`{r['id']}`)" for r in ready] + ['']
     blocked = c.execute("select id, company, title from roles where status = 'blocked'").fetchall()
-    if blocked: out += [f'## Blocked by the gate: {len(blocked)}'] + [f"- `{r['id']}` {r['company']}, {r['title']}" for r in blocked] + ['']
+    if blocked: out += [f'## Blocked by the gate: {len(blocked)}'] + [f"- {('**' + str(num[r['id']]) + '.** ') if r['id'] in num else ''}{r['company']}, {r['title']} (`{r['id']}`)" for r in blocked] + ['']
+    mails = [(n, x) for n, kind, x in items if kind == 'email']
+    if mails: out += [f'## Emails and LinkedIn notes waiting for approval: {len(mails)}'] + [f"- **{n}.** {x['company']}: {x['person'] or x['to']} (`{x['id']}`)" for n, x in mails] + ['']
+    if items: out += ['Approve or skip by number: `/approve ' + ' '.join(str(n) for n, _, _ in items[:2]) + '`, `/skip <number>`. TODAY.html shows the same numbers.', '']
     dues = c.execute("select id, company, followup_due from emails where status = 'sent' and followup_status = '' and followup_due is not null order by followup_due").fetchall()
     if dues: out += ['## Follow-ups coming'] + [f"- {r['followup_due']}: {r['company']} (`{r['id']}`)" for r in dues] + ['']
     cy = K.load_json(f'{K.LOGS}/cycle.json', {})

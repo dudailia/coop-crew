@@ -1,6 +1,7 @@
 ---
 description: Kill switch ON. Every job, agent and schedule stops at its next step.
 disable-model-invocation: true
+allowed-tools: Bash(python3 -I tools/killswitch.py stop)
 ---
 !`python3 -I tools/killswitch.py stop`
 

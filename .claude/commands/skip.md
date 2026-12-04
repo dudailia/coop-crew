@@ -1,8 +1,11 @@
 ---
-description: Close applications or emails by id without submitting or sending them.
-argument-hint: <id> [<id> ...]
+description: Close items by number or id (the numbers in /today and TODAY.html) without submitting or sending them.
+argument-hint: <number or id> [...]
 disable-model-invocation: true
+allowed-tools: Bash(python3 -I tools/skip.py:*)
 ---
-!`python3 -I tools/skip.py '$ARGUMENTS' && python3 -I tools/build_today.py || true`
+!`python3 -I tools/skip.py '$ARGUMENTS' || true`
 
-Tell the student which ids were skipped (lines above). Nothing was submitted or sent.
+The student's command ran tools/skip.py itself (lines above) and rebuilt TODAY.html. Tell the student which items were
+skipped and which were not, and why. Nothing was submitted or sent. Never run skip.py yourself (the guard blocks it); if
+there are no result lines above, tell the student to type the command again.

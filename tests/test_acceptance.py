@@ -650,5 +650,149 @@ class Tour_Command(unittest.TestCase):
         words = len(tour.split('# The coop-crew tour', 1)[1].split())
         self.assertTrue(500 <= words <= 800, f'{words} words: about 3 minutes to read')
 
+def frontmatter(name):
+    text = open(f'{ROOT}/.claude/commands/{name}.md', encoding='utf-8').read()
+    head = text.split('\n---\n', 1)[0]
+    meta = dict(l.split(': ', 1) for l in head.splitlines()[1:] if ': ' in l)
+    lines = re.findall(r'^!`(.+)`$', text, re.M)
+    return meta, lines
+
+def guard_call(event, env=None):
+    return subprocess.run([sys.executable, '-I', f'{TOOLS}/guard.py'], input=json.dumps(event),
+                          env={**os.environ, 'COOP_STATE': tempfile.mkdtemp(), **(env or {})}, capture_output=True, text=True)
+
+class StudentCommands_RunThemselves(unittest.TestCase):
+    """v1.2 fix: /approve, /skip and /crew-resume run their tool when the student types them, not through a model tool
+    call (which the guard rightly blocks), and the model still cannot approve, skip or resume."""
+    def test_every_inline_line_is_pre_approved_and_student_only_commands_are_not_model_invocable(self):
+        for f in glob.glob(f'{ROOT}/.claude/commands/*.md'):
+            name = os.path.basename(f)[:-3]
+            meta, lines = frontmatter(name)
+            for line in lines:
+                rule = meta.get('allowed-tools', '')
+                m = re.fullmatch(r'Bash\((.+?)(:\*)?\)', rule)
+                self.assertTrue(m, f'/{name}: its inline line needs an allowed-tools rule, or auto mode hands it to the model')
+                first = line.split(' || ')[0]
+                self.assertTrue(first == m.group(1) or (m.group(2) and first.startswith(m.group(1) + ' ')), f'/{name}: {rule} does not cover {line}')
+        for name, tool in (('approve', 'approve.py'), ('skip', 'skip.py'), ('crew-resume', 'killswitch.py resume'),
+                           ('today', 'today.py'), ('stop', 'killswitch.py stop')):
+            meta, lines = frontmatter(name)
+            self.assertEqual(meta.get('disable-model-invocation'), 'true', name)
+            self.assertEqual(len(lines), 1, name); self.assertIn(f'tools/{tool}', lines[0])
+            self.assertNotIn('&&', lines[0], f'/{name}: one tool per line, so allowed-tools covers it')
+
+    def test_model_cannot_approve_skip_or_resume(self):
+        pre = lambda tool, inp: {'hook_event_name': 'PreToolUse', 'tool_name': tool, 'tool_input': inp}
+        for cmd in ('python3 -I tools/approve.py 3', 'python3 -I tools/approve.py quillstack-data-13ace8', 'python3 -I tools/skip.py 4',
+                    'COOP_STATE=demo python3 -I tools/skip.py 4', 'cd tools && python3 skip.py 4', 'python3 -c "import skip; skip.skip([\'4\'])"',
+                    'python3 -I tools/killswitch.py resume', 'cd tools && python3 killswitch.py resume', 'mv STOP STOP.old',
+                    'python3 -c "import os; os.remove(\'STOP\')"', 'python3 -c "import pathlib; pathlib.Path(\'STOP\').unlink()"',
+                    'echo 3 >> APPROVE.txt', 'printf "3\\n" > APPROVE.txt'):
+            self.assertEqual(guard_call(pre('Bash', {'command': cmd})).returncode, 2, cmd)
+        for inp in ({'skill': 'approve', 'args': '3'}, {'skill': 'skip', 'args': '4'}, {'skill': 'crew-resume'}, {'skill': '/approve', 'args': '1 2'},
+                    {'skill': 'coop-crew:approve', 'args': '3'}):
+            r = guard_call(pre('Skill', inp)); self.assertEqual(r.returncode, 2, inp); self.assertIn("student's own command", r.stderr)
+        self.assertEqual(guard_call(pre('SlashCommand', {'command': '/approve 3'})).returncode, 2)
+        for p in ('APPROVE.txt', '.claude/commands/approve.md', '.claude/commands/crew-resume.md', 'tools/skip.py', 'tools/killswitch.py'):
+            self.assertEqual(guard_call(pre('Write', {'file_path': f'/x/coop-crew/{p}'})).returncode, 2, p)
+            self.assertEqual(guard_call(pre('Edit', {'file_path': f'/x/coop-crew/{p}'})).returncode, 2, p)
+        # what agents still do
+        for cmd in ('python3 -I tools/killswitch.py status', 'python3 -I tools/killswitch.py stop', 'python3 -I tools/build_today.py',
+                    'cat tools/skip.py', 'grep -n resume tools/killswitch.py', 'git commit -m "skip.py: numbers"'):
+            self.assertEqual(guard_call(pre('Bash', {'command': cmd})).returncode, 0, cmd)
+        for inp in ({'skill': 'run'}, {'skill': 'today'}, {'skill': 'anti-slop'}):
+            self.assertEqual(guard_call(pre('Skill', inp)).returncode, 0, inp)
+        # a command's inline line (PreSkillShellCommand, if hooked): passes only when the student typed the command
+        line = lambda who: {'hook_event_name': 'PreSkillShellCommand', 'tool_name': 'Bash', 'invoked_by': who,
+                            'tool_input': {'command': "python3 -I tools/approve.py '3' || true"}}
+        self.assertEqual(guard_call(line('user')).returncode, 0)
+        self.assertEqual(guard_call(line('claude')).returncode, 2)
+        self.assertEqual(guard_call({k: v for k, v in line('x').items() if k != 'invoked_by'}).returncode, 2)
+
+    def test_resume_works_while_stopped_and_clears_both_stop_files(self):
+        st, home = make_state(), tempfile.mkdtemp(prefix='coop-home-')
+        open(f'{st}/STOP', 'w').write('x'); open(f'{home}/STOP-AGENTS', 'w').close()
+        e = {'HOME': home}
+        # while stopped the guard blocks every acting model call, the resume command included...
+        self.assertEqual(guard_call({'tool_name': 'Bash', 'tool_input': {'command': 'python3 -I tools/killswitch.py resume'}}, {'COOP_STATE': st, **e}).returncode, 2)
+        self.assertEqual(run(st, 'killswitch.py', 'status', env=e).returncode, 1)
+        # ...and the command the student types runs the tool itself
+        r = run(st, 'killswitch.py', 'resume', env=e, check=True)
+        self.assertFalse(os.path.exists(f'{st}/STOP')); self.assertFalse(os.path.exists(f'{home}/STOP-AGENTS'))
+        self.assertIn('~/STOP-AGENTS', r.stdout); self.assertIn(f'{st}/STOP', r.stdout)
+        self.assertEqual(run(st, 'killswitch.py', 'status', env=e).returncode, 0)
+        self.assertIn('was not on', run(st, 'killswitch.py', 'resume', env=e).stdout)
+        open(f'{home}/STOP-AGENTS', 'w').close()
+        r = run(st, 'killswitch.py', 'resume', env=e)
+        self.assertIn('Removed: ~/STOP-AGENTS.', r.stdout); self.assertNotIn('/STOP ', r.stdout)
+
+    def test_guard_and_tools_honour_the_same_stop_files(self):
+        code = ('import importlib.util as u, sys; sys.path.insert(0, sys.argv[1]); import crew; s = u.spec_from_file_location("g", sys.argv[1] + "/guard.py");'
+                ' g = u.module_from_spec(s); s.loader.exec_module(g); print(sorted(set(g.STOPS)) == sorted(set(crew.STOPFILES)))')
+        r = subprocess.run([sys.executable, '-I', '-c', code, TOOLS], env={**os.environ, 'COOP_STATE': make_state()}, capture_output=True, text=True)
+        self.assertEqual(r.stdout.strip(), 'True', r.stderr)
+
+class StudentCommands_ItemNumbers(unittest.TestCase):
+    """/today and TODAY.html number the items; /approve 3 and /skip 4 take those numbers (several at once), or full ids."""
+    def test_numbers_in_today_match_approve_and_skip(self):
+        st = make_state(); drafts(st); full_cycle(st)
+        r = run(st, 'today.py', '--no-open', check=True)
+        listed = dict(re.findall(r'^\s+(\d+)\. .*\(([\w.-]+)\)$', r.stdout, re.M))
+        self.assertGreaterEqual(len(listed), 3, r.stdout)
+        ready = [x['id'] for x in db(st).execute("select id from roles where status = 'ready' and channel = 'form' order by id")]
+        num = {i: n for n, i in listed.items()}
+        self.assertTrue(set(ready) <= set(num), (ready, listed))
+        page = open(f'{st}/TODAY.html', encoding='utf-8').read()
+        morning = open(f'{st}/MORNING.md', encoding='utf-8').read()
+        for i in ready:
+            self.assertIn(f'data-copy="/approve {num[i]}"', page); self.assertIn(f'data-copy="/skip {num[i]}"', page)
+            self.assertIn(f'**{num[i]}.**', morning)
+        # /approve 3 approves exactly item 3; '#n' works too; several in one go
+        a, b = ready[0], ready[1]
+        out = run(st, 'approve.py', num[a], check=True).stdout
+        self.assertIn(f'{a}: approved (item {num[a]})', out)
+        mails = [i for i in listed.values() if i.startswith('mail-')]
+        out = run(st, 'approve.py', f'#{num[mails[0]]} {num[b]}', check=True).stdout
+        self.assertIn(f'{mails[0]}: approved (item {num[mails[0]]}): email', out); self.assertIn(f'{b}: approved (item {num[b]})', out)
+        appr = {x['id'] for x in db(st).execute('select id from approvals')}
+        self.assertEqual(appr, {a, b, mails[0]})
+        # numbers never move: after a skip and a rebuild, every other item keeps its number, and no number is reused
+        rest = [i for i in listed.values() if i not in (a, b, mails[0])]
+        out = run(st, 'skip.py', f'{num[rest[0]]} {num[rest[1]]}', check=True).stdout
+        self.assertIn(f'{rest[0]}: skipped (item {num[rest[0]]})', out); self.assertIn(f'{rest[1]}: skipped', out)
+        r2 = run(st, 'today.py', '--no-open', check=True)
+        again = dict(re.findall(r'^\s+(\d+)\. .*\(([\w.-]+)\)$', r2.stdout, re.M))
+        for n, i in again.items(): self.assertEqual(listed.get(n), i, f'item {n} changed')
+        self.assertNotIn(num[rest[0]], again)
+        # a number that is not an item, and a skipped item, are refused
+        self.assertIn('NOT approved', run(st, 'approve.py', '999').stdout)
+        self.assertIn('NOT approved', run(st, 'approve.py', num[rest[0]]).stdout)
+        self.assertEqual({x['id'] for x in db(st).execute('select id from approvals')}, {a, b, mails[0]})
+        # the applicant still submits only approved ids
+        run(st, 'applicant.py', 'submit', *ready)
+        self.assertEqual(len(actions(st, 'mock-jev.jsonl', 'submit')), 2)
+
+    def test_demo_items_can_never_be_approved_or_skipped(self):
+        demo = make_state(); drafts(demo); full_cycle(demo)
+        e = {'COOP_DEMO_DIR': demo}
+        listed = dict(re.findall(r'^\s+(\d+)\. .*\(([\w.-]+)\)$', run(demo, 'today.py', '--no-open', env=e, check=True).stdout, re.M))
+        n, rid = next((n, i) for n, i in listed.items() if not i.startswith('mail-'))
+        self.assertIn('Demo: a practice page', open(f'{demo}/TODAY.html', encoding='utf-8').read())
+        # in the demo itself: nothing can be approved or skipped, by number or id
+        for tok in (n, rid):
+            out = run(demo, 'approve.py', tok, env=e, check=True).stdout
+            self.assertIn('NOT approved', out); self.assertIn("demo items can't be approved", out)
+            self.assertIn("demo items can't be skipped", run(demo, 'skip.py', tok, env=e, check=True).stdout)
+        self.assertEqual(db(demo).execute('select count(*) from approvals').fetchone()[0], 0)
+        # from the student's own folder, before their first /run: the demo's numbers and ids are named and refused
+        own = make_state()
+        for tok in (n, rid):
+            out = run(own, 'approve.py', tok, env=e, check=True).stdout
+            self.assertIn(f'{tok}: NOT approved', out); self.assertIn("demo item", out); self.assertIn("can't be approved", out)
+        r = run(own, 'today.py', '--no-open', env=e, check=True).stdout
+        self.assertIn('Your items: none yet', r); self.assertIn("From the last /demo (practice", r); self.assertIn(f'{n}. ', r)
+        self.assertEqual(db(demo).execute('select count(*) from approvals').fetchone()[0], 0)
+        self.assertIn('not an item number or id', run(own, 'approve.py', "3'; echo x").stderr)
+
 if __name__ == '__main__':
     unittest.main()

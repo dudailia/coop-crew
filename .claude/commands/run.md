@@ -1,5 +1,6 @@
 ---
 description: One full daily cycle. Inbox, scouts, screener, researcher, tailor, editor, gatekeeper, outreach drafts, applicant prepare, sender, tracker. Produces TODAY.html. Submits and sends nothing unapproved.
+allowed-tools: Bash(python3 -I tools/cycle.py begin)
 ---
 !`python3 -I tools/cycle.py begin`
 

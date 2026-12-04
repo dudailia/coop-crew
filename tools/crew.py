@@ -24,7 +24,8 @@ SAMPLE = f'{ROOT}/templates/sample-student'
 
 # ---- kill switch: one file stops every job. ~/STOP-AGENTS (the kit's switch) is honoured too. ----
 STOPFILE = f'{STATE}/STOP'
-STOPFILES = tuple(dict.fromkeys((STOPFILE, f'{ROOT}/STOP', os.path.expanduser('~/STOP-AGENTS'))))  # the repo's STOP always counts
+# the repo's STOP always counts; demo/STOP too. tools/guard.py honours exactly these (a test keeps the two lists equal).
+STOPFILES = tuple(dict.fromkeys((STOPFILE, f'{ROOT}/STOP', f'{ROOT}/demo/STOP', os.path.expanduser('~/STOP-AGENTS'))))
 def stopped(): return any(os.path.exists(p) for p in STOPFILES)
 def exit_if_stopped(what='this job'):
     if stopped():
