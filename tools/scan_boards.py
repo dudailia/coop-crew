@@ -98,7 +98,7 @@ def main():
     a = sys.argv[1:]
     opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
     boards = [x for i, x in enumerate(a) if not x.startswith('--') and (i == 0 or a[i - 1] not in ('--max', '--per-board', '--out'))]
-    if not boards and os.path.exists(BOARDS_FILE): boards = [l.strip() for l in open(BOARDS_FILE) if l.strip() and not l.startswith('#')]
+    if not boards and os.path.exists(BOARDS_FILE): boards = [l.strip() for l in open(BOARDS_FILE, encoding='utf-8') if l.strip() and not l.startswith('#')]
     if not boards: sys.exit('no boards: pass some (greenhouse:x, ashby:x, a board URL) or list them in data/boards.txt')
     K.exit_if_stopped('the board scan')
     found = scan(boards, int(opt('--max')) if opt('--max') else None, int(opt('--per-board')) if opt('--per-board') else None, '--all-titles' in a)

@@ -65,10 +65,10 @@ return "saved"
 end run'''
 
 def _osa(script, *args, timeout=180):
-    try: front = subprocess.run(['osascript', '-e', K.FRONT], capture_output=True, text=True, timeout=20).stdout.strip()
+    try: front = subprocess.run(['osascript', '-e', K.FRONT], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.strip()
     except Exception: front = ''
-    try: r = subprocess.run(['osascript', '-', *args], input=script, capture_output=True, text=True, timeout=timeout)
-    finally: subprocess.run(['osascript', '-', front], input=K.RESTORE, capture_output=True, text=True, timeout=30)
+    try: r = subprocess.run(['osascript', '-', *args], input=script, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+    finally: subprocess.run(['osascript', '-', front], input=K.RESTORE, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
     if r.returncode: raise RuntimeError(r.stderr.strip()[:300])
     return r.stdout.strip()
 

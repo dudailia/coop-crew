@@ -1,5 +1,6 @@
 # Runs the test suite on every push and pull request, on the oldest and newest Python coop-crew supports
-# (3.9 is what macOS ships). The installer runs first, as it does on a student's machine.
+# (3.9 is what macOS ships), on Linux, macOS and native Windows. The installer runs first, as it does on a student's
+# machine (install.sh; on Windows install.ps1 in Windows PowerShell 5.1, the one every Windows 10 and 11 has).
 name: tests
 on:
   push:
@@ -33,6 +34,110 @@ jobs:
         run: npm run test:nuworks
       - name: Personal-data scan (files and history)
         run: python3 -I tools/pii_scan.py
+
+  test-macos:
+    name: macOS (Python 3.13)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install (./install.sh, as a student would)
+        run: ./install.sh --no-jev
+      - name: Python tests (guard fail-closed tests included)
+        run: python3 -m unittest discover -s tests -v
+      - name: NUworks server tests
+        run: npm run test:nuworks
+
+  windows:
+    # Native Windows: Claude Code installed with PowerShell, no WSL. Claude Code runs its Bash tool, hooks and command
+    # lines in Git Bash, so the tests and the command lines run there (shell: bash is Git Bash on this runner).
+    name: Windows (native, no WSL)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Line endings stay LF (tools/py breaks with CRLF)
+        run: |
+          git config --get core.autocrlf || true
+          if grep -c $'\r' tools/py; then echo "tools/py has CRLF line endings"; exit 1; fi
+      - name: Install (install.ps1 in this folder, as a student would)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Guard fails closed (missing, broken or crashing guard, no Python)
+        working-directory: tests
+        run: python -m unittest -v test_platform.Guard_FailsClosed test_platform.Guard_FailsClosedOnInput test_platform.Guard_WindowsSpellings
+      - name: Python tests (full suite)
+        run: python -m unittest discover -s tests -v
+      - name: NUworks server tests
+        run: npm run test:nuworks
+      - name: /crew-doctor (its command line, run the way Claude Code runs it)
+        run: |
+          line=$(sed -n 's/^!`\(.*\)`$/\1/p' .claude/commands/crew-doctor.md)
+          echo "\$ $line"
+          bash -c "$line" | tee doctor.log
+          grep -q "Windows: no schedules" doctor.log
+          grep -q "never sends email" doctor.log
+          grep -Eq "^0 problem\(s\)" doctor.log
+      - name: /demo --offline (its command line, run the way Claude Code runs it)
+        env:
+          COOP_DEMO_NO_OPEN: '1'
+        run: |
+          line=$(sed -n 's/^!`\(.*\)`$/\1/p' .claude/commands/demo.md)
+          line=${line//\$ARGUMENTS/--offline}
+          echo "\$ $line"
+          bash -c "$line" | tee demo.log
+          grep -q "Submitted: 0. Sent: 0." demo.log
+          grep -q "(offline demo in" demo.log
+      - name: Personal-data scan (files and history)
+        run: sh tools/py -I tools/pii_scan.py
+
+  windows-one-line:
+    # The one-line install for Windows (irm .../install.ps1 | iex) run twice from this commit, as a student would on a new
+    # machine: the second run must change nothing and still end with 0 problems.
+    name: One-line install (windows-latest)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run install.ps1 twice through Invoke-Expression
+        shell: powershell
+        run: |
+          git branch -f ci-bootstrap HEAD
+          $env:COOP_CREW_REPO = 'file:///' + ($env:GITHUB_WORKSPACE -replace '\\', '/')
+          $env:COOP_CREW_REF = 'ci-bootstrap'
+          $env:COOP_CREW_DIR = Join-Path $env:RUNNER_TEMP 'coop-crew'
+          powershell -NoProfile -Command "Get-Content -Raw install.ps1 | Invoke-Expression" *>&1 | Tee-Object -FilePath first.log
+          if (-not (Select-String -Path first.log -SimpleMatch 'coop-crew is installed' -Quiet)) { throw 'first run did not finish' }
+          powershell -NoProfile -Command "Get-Content -Raw install.ps1 | Invoke-Expression" *>&1 | Tee-Object -FilePath second.log
+          if (-not (Select-String -Path second.log -SimpleMatch 'Health check: 0 problems' -Quiet)) { throw 'second run had problems' }
+          $changed = git -C $env:COOP_CREW_DIR status --porcelain --untracked-files=no
+          if ($changed) { $changed; throw 'the second run changed tracked files' }
 
   bootstrap:
     # The one-line install (bootstrap.sh) run twice from this commit, as a student would on a new machine: the second

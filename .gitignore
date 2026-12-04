@@ -20,6 +20,7 @@
 # installed or fetched on the student's machine
 node_modules/
 vendor/jev/src/
+vendor/python/
 .claude/skills/anti-slop/references/
 __pycache__/
 *.pyc

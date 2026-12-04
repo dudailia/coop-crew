@@ -5,6 +5,9 @@
     "pr": "",
     "sessionUrl": false
   },
+  "env": {
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": "0"
+  },
   "permissions": {
     "allow": [
       "Read",
@@ -20,6 +23,7 @@
       "Edit(profile/**)",
       "Write(demo/**)",
       "Edit(demo/**)",
+      "Bash(sh tools/py -I tools/*)",
       "Bash(python3 -I tools/*)",
       "Bash(python3 tools/*)",
       "Bash(node tools/*)",
@@ -30,7 +34,9 @@
       "mcp__nuworks__nuworks_status",
       "mcp__nuworks__nuworks_search",
       "mcp__nuworks__nuworks_get_posting",
+      "Bash(COOP_STATE=demo sh tools/py -I tools/*)",
       "Bash(COOP_STATE=demo python3 -I tools/*)",
+      "Bash(COOP_STATE=demo COOP_JEV=mock sh tools/py -I tools/*)",
       "Bash(COOP_STATE=demo COOP_JEV=mock python3 -I tools/*)",
       "Read(demo/**)",
       "Write(data/boards.txt)",
@@ -55,7 +61,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/tools/guard.py\""
+            "command": "sh \"$CLAUDE_PROJECT_DIR/tools/py\" -I \"$CLAUDE_PROJECT_DIR/tools/guard.py\" || exit 2",
+            "onFailure": "block"
           }
         ]
       }

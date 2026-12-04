@@ -164,7 +164,7 @@ New to Claude Code? Start here. Each step says what you should see.
 5. **Take the tour, then watch the demo**: type `/tour` for a 3-minute walkthrough of the crew. Then type `/demo`. In about five minutes the crew works on a made-up student and opens `TODAY.html`.
    It submits and sends nothing. Short on time, or the network is slow? Type `/demo --offline`: the same pages in a few
    seconds, from cached boards and rules in code instead of agents. No Claude access at all? Run
-   `python3 -I tools/demo.py run --offline` in a terminal.
+   `sh tools/py -I tools/demo.py run --offline` in a terminal (Windows: in Git Bash).
 6. **Make it yours**: type `/setup` and give it your CV as a PDF (drag the file into the window). It fills your
    profile from the CV, shows you what it filled, and asks only what a CV cannot say: co-op dates, work authorization,
    targets and your rules. About 10 minutes. No CV, or want every question? `/setup --full` runs the whole interview

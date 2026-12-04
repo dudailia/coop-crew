@@ -2,9 +2,9 @@
 description: Set up coop-crew for you, starting from your CV as a PDF (about 10 minutes), then a dry run. /setup --full runs the whole interview instead.
 argument-hint: "[--full]"
 disable-model-invocation: true
-allowed-tools: Bash(python3 -I tools/crew_doctor.py:*)
+allowed-tools: Bash(sh tools/py -I tools/crew_doctor.py:*)
 ---
-!`python3 -I tools/crew_doctor.py --install || true`
+!`sh tools/py -I tools/crew_doctor.py --install || true`
 
 Run the **onboarder** subagent to set up the student's profile. The student typed: `/setup $ARGUMENTS`.
 - If that contains `--full`, pass it: "Run the full /setup interview, one group at a time, and finish with

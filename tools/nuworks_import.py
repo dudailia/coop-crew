@@ -64,7 +64,7 @@ def text_of(path):
     if ext == '.pdf':
         exe = shutil.which('pdftotext')
         if not exe: print(f'skipped {os.path.basename(path)}: pdftotext is not installed (brew install poppler)'); return [], '', []
-        r = subprocess.run([exe, '-layout', '-enc', 'UTF-8', path, '-'], capture_output=True, text=True, timeout=60)
+        r = subprocess.run([exe, '-layout', '-enc', 'UTF-8', path, '-'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
         t = r.stdout
         return [ln.strip() for ln in t.splitlines()], '', re.findall(r'https?://[\w.-]*symplicity\.com/\S+', t)
     raw = open(path, 'rb').read().decode('utf-8', 'replace')

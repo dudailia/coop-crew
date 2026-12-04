@@ -18,7 +18,7 @@ def env():
     return {**os.environ, 'COOP_STATE': DEMO, 'COOP_JEV': 'mock', 'COOP_MAIL_ADAPTER': 'mock'}
 
 def tool(name, *args, quiet=False):
-    r = subprocess.run([sys.executable, '-I', f'{ROOT}/tools/{name}', *args], env=env(), capture_output=True, text=True)
+    r = subprocess.run([sys.executable, '-I', f'{ROOT}/tools/{name}', *args], env=env(), capture_output=True, text=True, encoding='utf-8', errors='replace')
     if not quiet and (r.stdout or r.stderr).strip(): print('  ' + (r.stdout + r.stderr).strip().replace('\n', '\n  '))
     if r.returncode == 3: print('STOP: the kill switch is on; the demo stops.'); sys.exit(3)
     return r
@@ -48,17 +48,17 @@ def prepare(offline=False):
     # COOP_DEMO_SAMPLE=1 (tools/record_demo.sh) always uses the made-up sample student, so a recording never shows yours
     own = os.path.exists(f'{ROOT}/profile/settings.json') and os.environ.get('COOP_DEMO_SAMPLE') != '1'
     shutil.copytree(f'{ROOT}/profile' if own else f'{ROOT}/templates/sample-student/profile', f'{DEMO}/profile')
-    s = json.load(open(f'{DEMO}/profile/settings.json'))
+    s = json.load(open(f'{DEMO}/profile/settings.json', encoding='utf-8'))
     s['mail'] = {'adapter': 'mock'}; s['mode'] = 'external' if s.get('mode') != 'self-developed' else s['mode']
     s.setdefault('nuworks', {})['enabled'] = False
-    json.dump(s, open(f'{DEMO}/profile/settings.json', 'w'), indent=1)
+    json.dump(s, open(f'{DEMO}/profile/settings.json', 'w', encoding='utf-8'), indent=1)
     who = s['student']['name']
     print(f'Student: {who} ({"your own profile" if own else "the bundled sample student; every detail is made up"})')
     found = f'{DEMO}/data/all-roles.json'
     if offline: shutil.copy(CACHE, found); print('Boards: cached copy (offline)')
     else:
         r = tool('scan_boards.py', *BOARDS, '--out', found, quiet=True)
-        ok = os.path.exists(found) and json.load(open(found))
+        ok = os.path.exists(found) and json.load(open(found, encoding='utf-8'))
         print('Boards: ' + ('live: ' + '; '.join(l.strip() for l in r.stdout.splitlines() if 'postings,' in l)
                             if ok else 'network failed, using the cached copy'))
         if not ok: shutil.copy(CACHE, found)
@@ -66,7 +66,7 @@ def prepare(offline=False):
     sys.path.insert(0, f'{ROOT}/tools'); os.environ.update(env())
     import importlib, crew; importlib.reload(crew)
     import screen_rules as SR, pipeline as P
-    roles = json.load(open(found))
+    roles = json.load(open(found, encoding='utf-8'))
     generic = {'intern', 'engineer', 'engineering', 'analyst', 'associate', 'coop'}
     words = {w for t in s['targets'].get('titles', []) for w in re.findall(r'[a-z]+', t.lower()) if len(w) > 3 and w not in generic}
     if words & {'software', 'data'}: words |= {'developer', 'platform', 'backend', 'infrastructure'}
@@ -87,7 +87,7 @@ def prepare(offline=False):
     for x, v, why in dq:
         if len(pick) >= 5: break
         if x not in pick: pick.append(x)
-    json.dump(pick, open(f'{DEMO}/data/incoming/demo-roles.json', 'w'), indent=1)
+    json.dump(pick, open(f'{DEMO}/data/incoming/demo-roles.json', 'w', encoding='utf-8'), indent=1)
     tool('pipeline.py', 'import')
     tool('screen_rules.py', '--offline' if offline else '--limit', *([] if offline else ['99']))
     c = P.db()
@@ -105,12 +105,11 @@ def finish(no_open=False):
     for t in ('build_today.py', 'build_tracker.py', 'morning.py'): tool(t, quiet=True)
     def calls(f, act):
         p = f'{DEMO}/logs/{f}'
-        return sum(1 for l in open(p) if json.loads(l)['action'] == act) if os.path.exists(p) else 0
+        return sum(1 for l in open(p, encoding='utf-8') if json.loads(l)['action'] == act) if os.path.exists(p) else 0
     subs, sends = calls('mock-jev.jsonl', 'submit'), calls('mock-mail.jsonl', 'send') + calls('mock-mail.jsonl', 'draft')
     page = f'{DEMO}/TODAY.html'
     if not no_open and os.environ.get('COOP_DEMO_NO_OPEN') != '1':
-        for opener in (['open'], ['xdg-open'], ['wslview']):
-            if shutil.which(opener[0]): subprocess.run(opener + [page], capture_output=True); break
+        import crew; crew.open_in_browser(page)
     c = P.db()
     counts = {s: c.execute('select count(*) from roles where status = ?', (s,)).fetchone()[0] for s in ('keep', 'hold', 'dq', 'researched', 'tailored', 'ready', 'blocked')}
     total = sum(1 for _ in c.execute('select 1 from roles')); kept = total - counts['dq'] - counts['hold']

@@ -37,7 +37,7 @@ STOP                   the kill switch
 ```
 
 `demo/` holds the same layout for `/demo` (the sample student). In the demo every path above is under `demo/`, and
-every tool runs as `COOP_STATE=demo python3 -I tools/...`.
+every tool runs as `COOP_STATE=demo sh tools/py -I tools/...`.
 
 ## How to delegate
 
@@ -45,6 +45,8 @@ Give each subagent: the role ids or companies to work on, the state root (repo r
 run. Agents that have no Bash hand off through files (`data/incoming/`); you record them with the tools named in the
 command. Run independent agents in parallel only when none of them touches Mail or a browser.
 
-Run every tool, yourself and in agents, from the repo root as exactly `python3 -I tools/<name>.py <args>` (demo:
-`COOP_STATE=demo python3 -I tools/...`): no absolute paths, no other `VAR=` prefixes, one command per call, no
+Run every tool, yourself and in agents, from the repo root as exactly `sh tools/py -I tools/<name>.py <args>` (demo:
+`COOP_STATE=demo sh tools/py -I tools/...`): no absolute paths, no other `VAR=` prefixes, one command per call, no
 `; echo $?`, loops or heredocs. Headless runs allow only that form (the live /run on 2026-11-14 stalled on each of these).
+`tools/py` is Python: on macOS and Linux it runs `python3`; on Windows it finds a working one (python3, py -3, python).
+On Windows the shell is Git Bash: write paths with `/`, as everywhere else.

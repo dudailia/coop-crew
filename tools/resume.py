@@ -87,7 +87,7 @@ def build(md_path, pdf_path, role=None):
               .replace('{{CONTACT}}', contact_line()).replace('{{BODY}}', body)
     html_path = os.path.splitext(pdf_path)[0] + '.html'
     open(html_path, 'w', encoding='utf-8').write(page)
-    r = subprocess.run(['node', f'{K.ROOT}/tools/render_pdf.mjs', html_path, pdf_path], capture_output=True, text=True, cwd=K.ROOT)
+    r = subprocess.run(['node', f'{K.ROOT}/tools/render_pdf.mjs', html_path, pdf_path], capture_output=True, text=True, encoding='utf-8', errors='replace', cwd=K.ROOT)
     pages = None
     try: pages = json.loads(r.stdout.strip().splitlines()[-1])['pages']
     except Exception: problems.append(f'PDF build failed: {(r.stderr or r.stdout)[-300:]}')

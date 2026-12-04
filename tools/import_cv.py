@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crew as K
 
 def main():
-    if len(sys.argv) != 2: sys.exit('usage: python3 -I tools/import_cv.py <path to your CV .pdf>')
+    if len(sys.argv) != 2: sys.exit('usage: sh tools/py -I tools/import_cv.py <path to your CV .pdf>')
     src = os.path.abspath(os.path.expanduser(sys.argv[1].strip().strip('"\'').replace('\\ ', ' ')))   # a dragged-in path escapes spaces
     if not os.path.isfile(src): sys.exit(f'No file at {src}. Check the path (drag the file into the terminal to paste it).')
     with open(src, 'rb') as f:

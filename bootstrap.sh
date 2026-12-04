@@ -43,10 +43,10 @@ coop_crew_bootstrap() {
     Darwin) OS=macos ;;
     Linux) if grep -qi microsoft /proc/version 2>/dev/null; then OS=wsl; else OS=linux; fi ;;
     MINGW*|MSYS*|CYGWIN*)
-      say "This is Git Bash on Windows. coop-crew runs inside WSL (Ubuntu) on Windows:"
-      fix "1. Open PowerShell as administrator, type  wsl --install  and restart the computer." \
-          "2. Open \"Ubuntu\" from the Start menu, choose a user name and password." \
-          "3. Paste the same curl line there."
+      say "This is Git Bash on Windows. On Windows, coop-crew installs from PowerShell (no WSL needed):"
+      fix "1. Open PowerShell (Start menu, type PowerShell)." \
+          "2. Paste:  irm https://raw.githubusercontent.com/dudailia/coop-crew/windows-native/install.ps1 | iex" \
+          "(It still works inside WSL too: open Ubuntu and paste the same curl line there.)"
       return 1 ;;
     *) say "coop-crew runs on macOS, Linux, or Windows inside WSL. This system ($(uname -s)) is not one of them."; return 1 ;;
   esac

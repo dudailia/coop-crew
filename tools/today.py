@@ -9,11 +9,7 @@ import crew as K, pipeline as P
 
 LABEL = {'hold': 'question for you (HOLD)', 'pack': 'review pack', 'nuworks': 'NUworks: apply yourself', 'email': 'email or LinkedIn note'}
 
-def open_page(path):
-    for opener in ('open', 'xdg-open', 'wslview'):  # macOS, Linux, WSL
-        if shutil.which(opener):
-            subprocess.run([opener, path], capture_output=True); return True
-    return False
+def open_page(path): return K.open_in_browser(path)  # macOS, Windows, Linux, WSL
 
 def item_lines(c):
     out = []
@@ -39,7 +35,7 @@ def main():
     else:
         print('\nYour items: none yet. They appear here, numbered, after /setup and /run.')
         if os.path.exists(f'{P.DEMO_DIR}/data/pipeline.sqlite'):
-            r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__), '--items'], capture_output=True, text=True,
+            r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__), '--items'], capture_output=True, text=True, encoding='utf-8', errors='replace',
                                env={**os.environ, 'COOP_STATE': P.DEMO_DIR})
             if r.stdout.strip():
                 print(f'\nFrom the last /demo (practice, the sample student: these can\'t be approved or skipped; page: {P.DEMO_DIR}/TODAY.html):\n'

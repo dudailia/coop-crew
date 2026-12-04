@@ -12,7 +12,7 @@
 # Holds logs/night.lock while Mail is in use so the night job never quits Mail under it. ~/STOP-AGENTS stops it.
 # usage: python3 -I tools/email_audit.py [--force-window] [--rebuild] [--nuworks-alerts-only]
 #   --nuworks-alerts-only  only save NUworks alert emails (message id and source) to data/nuworks-alerts/, then stop
-import concurrent.futures as cf, datetime as dt, email.utils, fcntl, hashlib, html, json, os, re, subprocess, sys, time, urllib.parse, zoneinfo
+import concurrent.futures as cf, datetime as dt, email.utils, hashlib, html, json, os, re, subprocess, sys, time, urllib.parse, zoneinfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crew as K
@@ -27,7 +27,7 @@ US, RS = '\x1f', '\x1e'
 for k in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL', 'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'):
     os.environ.pop(k, None)
 
-def log(m): open(LOG, 'a').write(f"{dt.datetime.now(TZ):%F %T} {m}\n")
+def log(m): open(LOG, 'a', encoding='utf-8').write(f"{dt.datetime.now(TZ):%F %T} {m}\n")
 def left(): return BUDGET - (time.time() - T0)
 def tlog(m): log(f'[{int(time.time() - T0)} s] {m}')
 def stop_now(): return K.stopped()
@@ -53,16 +53,16 @@ end tell
 end run"""
 def mail_running(): return subprocess.run(['pgrep', '-x', 'Mail'], capture_output=True).returncode == 0
 def front():
-    try: return subprocess.run(['osascript', '-e', FRONT], capture_output=True, text=True, timeout=20).stdout.strip()
+    try: return subprocess.run(['osascript', '-e', FRONT], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=20).stdout.strip()
     except Exception: return ''
 def restore(f):
     if f == 'Mail' and globals().get('launched'): f = ''   # Mail we launched is never left in front: hide it
-    try: subprocess.run(['osascript', '-', f], input=RESTORE, capture_output=True, text=True, timeout=30)
+    try: subprocess.run(['osascript', '-', f], input=RESTORE, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30)
     except Exception: pass
 def osa(script, *args, timeout=300):
     if not mail_running(): raise RuntimeError('Mail is not running (not relaunching)')
     f = front()
-    try: r = subprocess.run(['osascript', '-', *args], input=script, capture_output=True, text=True, timeout=timeout)
+    try: r = subprocess.run(['osascript', '-', *args], input=script, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     finally: restore(f)
     if r.returncode: raise RuntimeError(r.stderr.strip()[:300])
     return r.stdout
@@ -384,16 +384,16 @@ def save_cache():
 # ---------- lock (shared with night_send.py, so the sender never quits Mail under this run) ----------
 # The sender's lock is held ONLY while this run uses Mail (scan, bodies, flags) and released during the Claude steps,
 # so the 15-minute sender runs are not blocked.
-lockf = open(f'{K.LOGS}/night.lock', 'w')
+lockf = open(f'{K.LOGS}/night.lock', 'a+', encoding='utf-8')
 def lock_on(tries=30):
     for _ in range(tries):   # 20 s apart
-        try: fcntl.flock(lockf, fcntl.LOCK_EX | fcntl.LOCK_NB); return True
+        try: K.lock_file(lockf); return True
         except OSError:
             if stop_now(): return False
             time.sleep(20)
     return False
 def lock_off():
-    try: fcntl.flock(lockf, fcntl.LOCK_UN)
+    try: K.unlock_file(lockf)
     except OSError: pass
 if not REBUILD and not lock_on(45):
     log('night job held the lock for 15 minutes (or STOP-AGENTS): exit (next run tomorrow)'); sys.exit(0)
@@ -504,12 +504,12 @@ try:
     tlog(f'filtered: {skipped} bulk/own/replied, {sum(1 for i in cache["items"].values() if i.get("state") == "queued")} queued for triage')
 
     def sub_ok():
-        try: s = subprocess.run(['claude', 'auth', 'status'], capture_output=True, text=True, timeout=30).stdout.replace(' ', '').replace('\n', '')
+        try: s = subprocess.run(['claude', 'auth', 'status'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30).stdout.replace(' ', '').replace('\n', '')
         except Exception: return False
         return '"authMethod":"claude.ai"' in s and '"apiProvider":"firstParty"' in s
     def ask_claude(prompt, timeout=420):
         r = subprocess.run(['claude', '-p', '--model', 'sonnet', '--tools', '', '--no-session-persistence', '--output-format', 'text'],
-                           input=prompt, capture_output=True, text=True, timeout=timeout, cwd=K.LOGS)
+                           input=prompt, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout, cwd=K.LOGS)
         m = re.search(r'\[.*\]', r.stdout, re.S)
         if not m: raise RuntimeError(f'no JSON (rc {r.returncode}): {(r.stdout or r.stderr)[:200]}')
         return json.loads(m.group(0))
@@ -775,7 +775,7 @@ email to that address within 21 days, or Mail's replied flag). Click a subject t
 </main></body></html>"""
 open(OUT + '.tmp', 'w', encoding='utf-8').write(page); os.replace(OUT + '.tmp', OUT)
 counts = {'scan': scan_id, 'overdue': len(overdue), 'new': len(new), 'ignored': len(ignored), 'done': len(done), 'pending': len(pending), 'errors': errors}
-json.dump(counts, open(COUNTS, 'w'), indent=1)
+json.dump(counts, open(COUNTS, 'w', encoding='utf-8'), indent=1)
 # advance the scan mark only if every mailbox was read and every body fetched (otherwise the next run re-reads the window)
 if not REBUILD and window_ok and not any(e.startswith(('scan stopped', 'time budget: some mailboxes')) for e in errors):
     cache['last_scan'] = scan_id

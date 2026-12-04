@@ -86,7 +86,7 @@ It shows you the whole profile to confirm, then runs a dry run (the full cycle o
 submitted or sent).
 
 Two switches only you can turn on, by typing them yourself:
-- schedules: `! python3 -I tools/schedule.py install` (a daily `/run` at 06:30 and the sender every 15 minutes)
+- schedules: `! sh tools/py -I tools/schedule.py install` (a daily `/run` at 06:30 and the sender every 15 minutes)
 - the optional NUworks browser reader (mode a only). Read the next section first: Symplicity's terms prohibit it as
   written.
 
@@ -120,9 +120,9 @@ foot of every NUworks page, [symplicity.com/support/terms-of-use](https://www.sy
 
 The reader is automated access, however slow and read-only. The Northeastern co-op office approved read-only use, but
 that is not Symplicity's permission; using it may breach those terms and put your NUworks account at risk
-(`mcp/nuworks/APPROVAL.md` has the full record). If you still want it: `! python3 -I tools/nuworks_enable.py on` shows
+(`mcp/nuworks/APPROVAL.md` has the full record). If you still want it: `! sh tools/py -I tools/nuworks_enable.py on` shows
 this notice and turns the reader on only if you type exactly **I have read the Symplicity terms and accept the risk**.
-Then restart Claude Code and sign in with `nuworks_login` in the window it opens. `! python3 -I tools/nuworks_enable.py
+Then restart Claude Code and sign in with `nuworks_login` in the window it opens. `! sh tools/py -I tools/nuworks_enable.py
 off` turns it off.
 
 ## 4. Every day: about 20 minutes
@@ -136,7 +136,7 @@ off` turns it off.
 5. NUworks roles: click "Apply in NUworks" and apply there yourself with the resume from the pack.
 6. LinkedIn notes: send them yourself (copy button in TODAY.html).
 7. In prepare mode, send the email drafts from Mail Drafts (or your `.eml` files in `data/outbox/`), then record each
-   with `! python3 -I tools/send_due.py --mark-sent <id>` so its follow-up is drafted 5 to 7 working days later.
+   with `! sh tools/py -I tools/send_due.py --mark-sent <id>` so its follow-up is drafted 5 to 7 working days later.
 
 After each submitted application, tell the crew whether you made heavy edits (`clean_pass`). The review gate stays until
 five in a row need none, and after that until you relax it.
@@ -145,7 +145,7 @@ five in a row need none, and after that until you relax it.
 
 `/stop` stops everything at its next step; `/crew-resume` turns it off (it removes `STOP` and `~/STOP-AGENTS`, and says which).
 `touch ~/STOP-AGENTS` stops it too.
-`python3 -I tools/schedule.py uninstall` removes the schedules. See SECURITY.md.
+`sh tools/py -I tools/schedule.py uninstall` removes the schedules. See SECURITY.md.
 
 ## Files
 

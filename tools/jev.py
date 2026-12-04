@@ -19,7 +19,7 @@ def _mock(action, ref, **extra):
 
 def _run(*args, timeout=1800):
     if not installed(): raise RuntimeError('jev is not installed: run vendor/jev/install.sh (needs Node.js 22+)')
-    r = subprocess.run(['npx', '--no-install', 'jev', *args], cwd=JEV_DIR, capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(['npx', '--no-install', 'jev', *args], cwd=JEV_DIR, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
     return r.returncode, (r.stdout or '') + (r.stderr or '')
 
 def prepare(url):

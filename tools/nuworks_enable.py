@@ -1,4 +1,4 @@
-# Turns the optional NUworks BROWSER reader on or off. The STUDENT runs this themselves (`! python3 -I tools/nuworks_enable.py
+# Turns the optional NUworks BROWSER reader on or off. The STUDENT runs this themselves (`! sh tools/py -I tools/nuworks_enable.py
 # on` in Claude Code, or in a terminal); agents cannot (tools/guard.py blocks changes to the settings files).
 # The default NUworks path needs none of this: job-alert emails (tools/nuworks_alerts.py) and postings the student saves
 # (tools/nuworks_import.py) never load a NUworks page. The browser reader does, and Symplicity's terms of use prohibit

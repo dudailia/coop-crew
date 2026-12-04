@@ -6,7 +6,23 @@
 # folder, so they never touch a real student's files.
 #
 # usage: python3 -I tools/crew.py --check     validate profile/settings.json and print warnings
-import datetime as dt, fcntl, json, os, re, sys, unicodedata, zoneinfo
+import datetime as dt, json, os, re, sys, time, unicodedata, zoneinfo
+WINDOWS = os.name == 'nt'
+if WINDOWS: import msvcrt
+else: import fcntl
+# Windows consoles and pipes default to a legacy code page; every tool prints UTF-8 (names, dashes, arrows) instead of
+# failing on a character the code page lacks.
+if WINDOWS:
+    for _s in (sys.stdout, sys.stderr):
+        try: _s.reconfigure(encoding='utf-8', errors='replace')
+        except Exception: pass
+# Windows has no time zone database for zoneinfo: install.ps1 puts the tzdata package in vendor/python (not committed).
+# It goes there, not into site-packages, because python -I ignores the user's own site-packages.
+VENDOR_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'vendor', 'python')
+if os.path.isdir(VENDOR_PY) and VENDOR_PY not in sys.path: sys.path.append(VENDOR_PY)
+def tz_ok():
+    try: zoneinfo.ZoneInfo('America/New_York'); return True
+    except Exception: return False
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE = os.path.abspath(os.environ.get('COOP_STATE') or ROOT)
@@ -88,7 +104,11 @@ C = dict(S['student'], availability=S['coop'].get('availability', ''), program='
                    f"looking for a {S['coop'].get('cycle') or ''} co-op {S['coop'].get('availability') or ''}".replace('  ', ' ').strip())
 W = S['writing']
 try: TZ = zoneinfo.ZoneInfo(S['timezone'])
-except Exception: TZ = zoneinfo.ZoneInfo('America/New_York')
+except Exception:
+    if not tz_ok():
+        sys.exit('coop-crew: this Python has no time zone data. On Windows, run install.ps1 again: it installs the tzdata '
+                 'package into vendor/python.')
+    TZ = zoneinfo.ZoneInfo('America/New_York')
 MODE = S['send']['mode'] if S['send']['mode'] in ('prepare', 'send') else 'prepare'  # anything unknown means prepare
 SOURCING = S['mode'] if S['mode'] in ('nuworks+external', 'external', 'self-developed') else 'external'
 APPS_PER_DAY = max(0, int(S['limits'].get('applications_per_day', 5)))
@@ -201,6 +221,18 @@ def mail_adapter():
         return 'mac-mail' if sys.platform == 'darwin' and S['mail'].get('account') else 'eml'
     return a
 
+# ---- pages: open a file in the student's browser ----
+def open_in_browser(path):
+    """True if a browser was asked to open path: macOS open, Windows' default app, Linux xdg-open, WSL wslview."""
+    import shutil, subprocess
+    if WINDOWS:
+        try: os.startfile(os.path.abspath(path)); return True
+        except OSError: return False
+    for opener in ('open', 'xdg-open', 'wslview'):
+        if shutil.which(opener):
+            subprocess.run([opener, path], capture_output=True); return True
+    return False
+
 # ---- files ----
 def load_json(p, d):
     try: return json.load(open(p, encoding='utf-8'))
@@ -221,6 +253,46 @@ def emails():  # kit name: the planned emails, now kept in the pipeline
 def log(name, msg):
     with open(f'{LOGS}/{name}.log', 'a', encoding='utf-8') as f: f.write(f'{now():%F %T} {msg}\n')
 
+# ---- file locks that work on every system: fcntl.flock on macOS and Linux, msvcrt.locking on Windows ----
+# Windows locks a byte range and the lock is mandatory: nobody else may read a locked byte. So the lock sits on one byte
+# far past the end of the file, and the text in it (who holds the lock) stays readable for the message below.
+LOCK_AT = 1 << 30
+def lock_file(f, wait=False):
+    """Exclusive lock on the open file f. Raises OSError if another process holds it (wait=False), else waits."""
+    f.flush()
+    if not WINDOWS:
+        fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB)); return
+    fd = f.fileno()
+    while True:
+        os.lseek(fd, LOCK_AT, os.SEEK_SET)
+        try: msvcrt.locking(fd, msvcrt.LK_NBLCK, 1); break
+        except OSError:
+            if not wait: raise
+            time.sleep(0.5)
+        finally: f.seek(0)
+def unlock_file(f):
+    f.flush()
+    if not WINDOWS:
+        fcntl.flock(f, fcntl.LOCK_UN); return
+    fd = f.fileno(); os.lseek(fd, LOCK_AT, os.SEEK_SET)
+    try: msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    finally: f.seek(0)
+
+def pid_alive(pid):
+    """True while process pid runs. (On Windows os.kill(pid, 0) would send Ctrl+C, so it asks the kernel instead.)"""
+    if pid <= 0: return False
+    if WINDOWS:
+        import ctypes
+        k = ctypes.WinDLL('kernel32', use_last_error=True)
+        h = k.OpenProcess(0x1000, False, pid)            # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h: return ctypes.get_last_error() == 5    # access denied: it exists
+        code = ctypes.c_ulong()
+        try: return bool(k.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259  # STILL_ACTIVE
+        finally: k.CloseHandle(h)
+    try: os.kill(pid, 0); return True
+    except ProcessLookupError: return False
+    except PermissionError: return True
+
 # ---- one lock: agents that touch Mail or the browser never run at the same time ----
 class Lock:
     """with Lock('mail'): ...  Holds logs/night.lock. Raises RuntimeError if another Mail or browser job holds it."""
@@ -228,17 +300,20 @@ class Lock:
     def __enter__(self):
         busy = f'{LOGS}/nuworks.busy'  # the NUworks server (Node) marks its open browser here
         if os.path.exists(busy):
-            try: os.kill(int(open(busy).read().strip() or 0), 0); raise RuntimeError('the NUworks reader has a browser open; try again when it ends')
-            except (ProcessLookupError, ValueError): os.remove(busy)
-        self.f = open(f'{LOGS}/night.lock', 'a+')
-        try: fcntl.flock(self.f, fcntl.LOCK_EX | (0 if self.wait else fcntl.LOCK_NB))
+            try: pid = int(open(busy, encoding='utf-8').read().strip() or 0)
+            except (OSError, ValueError): pid = 0
+            if pid_alive(pid): raise RuntimeError('the NUworks reader has a browser open; try again when it ends')
+            try: os.remove(busy)
+            except OSError: pass
+        self.f = open(f'{LOGS}/night.lock', 'a+', encoding='utf-8')
+        try: lock_file(self.f, self.wait)
         except OSError:
-            self.f.seek(0); held = self.f.read().strip()
+            self.f.seek(0); held = self.f.read().strip(); self.f.close()
             raise RuntimeError(f'another Mail or browser job is running ({held or "unknown"}); try again when it ends')
         self.f.seek(0); self.f.truncate(); self.f.write(f'{self.who} pid {os.getpid()} since {now():%H:%M:%S}'); self.f.flush()
         return self
     def __exit__(self, *a):
-        self.f.seek(0); self.f.truncate(); fcntl.flock(self.f, fcntl.LOCK_UN); self.f.close()
+        self.f.seek(0); self.f.truncate(); unlock_file(self.f); self.f.close()
 
 def check():
     warn = []

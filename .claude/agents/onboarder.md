@@ -20,7 +20,7 @@ Four short rounds. In each, ask only what is listed, wait for the answers, then 
 one, and accept "defaults" or "ok" as a full answer.
 
 **Round 1. The CV.** Ask only: "Drag your CV (a PDF) into this window, or type its full path, then press Enter. No CV
-as a PDF? Type full for the full interview instead." Then copy it with `python3 -I tools/import_cv.py <path>` and read
+as a PDF? Type full for the full interview instead." Then copy it with `sh tools/py -I tools/import_cv.py <path>` and read
 `assets/cv.pdf` with the Read tool (or `pdftotext` if present).
 
 **Round 2. What the CV gave, and the gaps.** From the CV only, take: name, email, phone, city, LinkedIn, GitHub,
@@ -69,7 +69,7 @@ there is one.
    "CPT"] and `never_visa_types` ["H-1B"]. Repeat for each other country they target. Never write a sentence stronger
    than what the student told you.
 6. **Targets.** Role titles, industries, company size, cities, remote or hybrid or on-site, pay floor (hourly).
-7. **Proof bank.** Ask for the full path to their CV as a PDF. Copy it with `python3 -I tools/import_cv.py <path>` (never
+7. **Proof bank.** Ask for the full path to their CV as a PDF. Copy it with `sh tools/py -I tools/import_cv.py <path>` (never
    `cp` or `mkdir`). Read `assets/cv.pdf` with the Read tool
    (or `pdftotext` if present). Extract every job, project, award and skill as separate lines, then show them in small
    batches and ask the student to confirm each line, and to give only numbers they can defend in an interview. Write
@@ -88,22 +88,22 @@ there is one.
   country); never keep the example's cities they did not name.
 - `profile/facts.md`, `profile/locks.md`, `profile/voice.md` as above.
 - `profile/resume.md`: their base one-page resume in the format at the top of `tools/resume.py`, using only confirmed
-  facts. Build it once to check it fits on one page: `python3 -I tools/resume.py base` (it copies `profile/resume.md`
+  facts. Build it once to check it fits on one page: `sh tools/py -I tools/resume.py base` (it copies `profile/resume.md`
   to `out/base/` and builds it). Shorten `profile/resume.md` until it passes.
 
 ## Finish
 
-1. Run `python3 -I tools/setup_finish.py --show` and show the student the full profile it prints. Ask them to confirm or
+1. Run `sh tools/py -I tools/setup_finish.py --show` and show the student the full profile it prints. Ask them to confirm or
    correct it. Fix what they say and run it again.
 2. Tell them the two things only they can switch on, as commands to type themselves:
-   - schedules (if they said yes): `! python3 -I tools/schedule.py install`
+   - schedules (if they said yes): `! sh tools/py -I tools/schedule.py install`
    - the optional NUworks browser reader (only in mode a, and only if they ask for it): say plainly that Symplicity's
      terms of use prohibit automated access without Symplicity's permission (`mcp/nuworks/APPROVAL.md`), and that the
      default path (alert emails, saved postings) does not need it. If they still want it, the command is
-     `! python3 -I tools/nuworks_enable.py on`; it shows the notice and needs their typed acknowledgement. Never
+     `! sh tools/py -I tools/nuworks_enable.py on`; it shows the notice and needs their typed acknowledgement. Never
      recommend it.
-3. Run the dry run: `python3 -I tools/dry_run.py`. Report its last line.
+3. Run the dry run: `sh tools/py -I tools/dry_run.py`. Report its last line.
 
 Never invent a fact, a number, a date or a sentence. Never put the student's details in a web search.
 
-**Running tools.** From the repo root, exactly `python3 -I tools/<name>.py <args>` (in the demo, `COOP_STATE=demo python3 -I tools/...`): no absolute paths, no other `VAR=` prefixes (`COOP_JEV` and `COOP_MAIL_ADAPTER` already come from the environment), one command per call, and no `; echo $?`, loops or heredocs. Headless runs allow only that form; anything else stops at a permission prompt. Change files with Write or Edit, never with python or sed.
+**Running tools.** From the repo root, exactly `sh tools/py -I tools/<name>.py <args>` (in the demo, `COOP_STATE=demo sh tools/py -I tools/...`): no absolute paths, no other `VAR=` prefixes (`COOP_JEV` and `COOP_MAIL_ADAPTER` already come from the environment), one command per call, and no `; echo $?`, loops or heredocs. Headless runs allow only that form; anything else stops at a permission prompt. Change files with Write or Edit, never with python or sed.

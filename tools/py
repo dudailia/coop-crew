@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs Python for coop-crew on every system: sh tools/py -I tools/<name>.py <args>
+# macOS and Linux: python3, exactly as before (no probe, no extra process).
+# Windows (Git Bash, which Claude Code uses for its Bash tool, hooks and command lines): the first of python3, py -3,
+# python that really is Python 3.9 or newer. The python3 that Windows ships is often a Microsoft Store stub that only
+# prints "Python was not found", so each candidate is tried before it is used.
+# No Python found: exit 127 with a message. The guard hook adds "|| exit 2", so that blocks the tool call.
+if [ "${OS:-}" != "Windows_NT" ]; then exec python3 "$@"; fi
+for c in python3 "py -3" python; do
+  # shellcheck disable=SC2086  # "py -3" is meant to split into the command and its flag
+  if $c -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then exec $c "$@"; fi
+done
+echo "coop-crew: no working Python 3.9 or newer (tried python3, py -3, python). Install it from https://www.python.org/downloads/windows/ and open a new terminal." >&2
+exit 127

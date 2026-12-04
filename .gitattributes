@@ -1,0 +1,10 @@
+# Every file keeps LF line endings, on Windows too: tools/py and the other shell scripts break with CRLF (Git for
+# Windows converts to CRLF on checkout by default), and that would block every tool call at the guard hook.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.sqlite binary
+*.gif binary
+*.eml -text

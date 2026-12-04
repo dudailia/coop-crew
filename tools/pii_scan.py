@@ -49,10 +49,10 @@ def main():
     pfile = a[a.index('--patterns') + 1] if '--patterns' in a else os.path.expanduser('~/.config/coop-crew/pii-patterns.txt')
     pats = private_patterns(pfile)
     findings = []
-    files = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True, text=True).stdout.split('\0')
+    files = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.split('\0')
     hidden = [os.path.relpath(os.path.join(d, f), ROOT) for d, _, fs in os.walk(ROOT) for f in fs
               if f.startswith('.') and not SKIP.search(os.path.relpath(os.path.join(d, f), ROOT))]
-    untracked_not_ignored = subprocess.run(['git', 'ls-files', '-z', '--others', '--exclude-standard'], cwd=ROOT, capture_output=True, text=True).stdout.split('\0')
+    untracked_not_ignored = subprocess.run(['git', 'ls-files', '-z', '--others', '--exclude-standard'], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.split('\0')
     for f in sorted(set(x for x in files + hidden + untracked_not_ignored if x)):
         if SKIP.search(f) or not os.path.isfile(os.path.join(ROOT, f)): continue
         try: t = open(os.path.join(ROOT, f), encoding='utf-8', errors='ignore').read()
@@ -61,7 +61,7 @@ def main():
         check_text(f, f'{f} (file name)', pats, findings)
     if '--no-history' not in a:
         log = subprocess.run(['git', 'log', '--all', '-p', '--format=COMMIT %H%nAUTHOR %an <%ae>%nCOMMITTER %cn <%ce>%n%B'],
-                             cwd=ROOT, capture_output=True, text=True, errors='ignore').stdout
+                             cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='ignore').stdout
         chunk, commit, path = [], 'history', ''
         def flush():
             if chunk and not SKIP.search(path or 'x'): check_text('\n'.join(chunk), (path or commit) if not path else path, pats, findings)

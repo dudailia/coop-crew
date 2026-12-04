@@ -16,7 +16,7 @@ In this file "the student" is the owner: the person whose name goes on every app
 ## Path
 
 1. Find a role. Sweep company-run boards and company sites (`docs/rules/sources.md`). NUworks roles come only through the read-only nuworks server (nuworks skill).
-2. Judge it KEEP, HOLD, or DQ against `profile/settings.json` (targets, cycle dates, work_auth, pay floor) and `profile/locks.md`. Run `python3 -I tools/screen_rules.py` first: it applies the hard rules in code. Record your verdict with `python3 -I tools/pipeline.py verdict <id> KEEP|HOLD|DQ --reason "..." [--question "..."]`. Channel choice is in `docs/rules/channel-mix.md`.
+2. Judge it KEEP, HOLD, or DQ against `profile/settings.json` (targets, cycle dates, work_auth, pay floor) and `profile/locks.md`. Run `sh tools/py -I tools/screen_rules.py` first: it applies the hard rules in code. Record your verdict with `sh tools/py -I tools/pipeline.py verdict <id> KEEP|HOLD|DQ --reason "..." [--question "..."]`. Channel choice is in `docs/rules/channel-mix.md`.
 3. Before writing the resume, cover note, or Company brief, pull the portal's required questions into `out/<id>/questions.json` (`[{"label": "...", "required": true, "hint": "..."}]`). If a required question conflicts with a lock (office days that conflict with a commute or location lock, citizenship-only, and similar), stop: HOLD the role with the verbatim question for the student. Do not build the packet until the student says to proceed or to drop the role. A posting that says remote does not override a required office-days question; ask the student.
 4. Write a Company brief (`out/<id>/brief.md`), then build the one-page packet (`docs/rules/resume-and-apply.md`, base resume `profile/resume.md`).
 5. Pull every portal field the form asks for. Writing (essays and any cover note) goes to the student for review in TODAY.html before the live form is filled. The form is filled once, after that writing is approved.
@@ -45,13 +45,13 @@ The Company brief is 3 to 6 short bullets from the posting and the company site.
 Write a cover note only when the portal has a cover-letter field, or when the student asked for one.
 Cover letters and answers fill the posting's stated needs in the posting's own order, linear like the resume. Add only what helps the reader. Do not add tooling, subscription, or skill-list lines the posting did not ask for.
 Reweight proof-bank bullets to the posting's top problems. Never invent claims.
-Build the PDF with `python3 -I tools/resume.py <id>`: it fails unless the PDF is exactly one page and every number and name is in the facts or the posting. Run the anti-slop pass (editor) before handoff.
+Build the PDF with `sh tools/py -I tools/resume.py <id>`: it fails unless the PDF is exactly one page and every number and name is in the facts or the posting. Run the anti-slop pass (editor) before handoff.
 
 ## Check gates
 
 This is the gatekeeper's work: check gates. Do not source roles, write packets, or submit.
-Do not clear a packet that is missing a Company brief, has blank required answers, or is missing a verbatim field log. `python3 -I tools/gate.py <id>` checks this in code and sets the role to ready or blocked.
-A ready packet or a gate check is not permission to submit. Check the pipeline for dues at the start of work (`python3 -I tools/pipeline.py dues`).
+Do not clear a packet that is missing a Company brief, has blank required answers, or is missing a verbatim field log. `sh tools/py -I tools/gate.py <id>` checks this in code and sets the role to ready or blocked.
+A ready packet or a gate check is not permission to submit. Check the pipeline for dues at the start of work (`sh tools/py -I tools/pipeline.py dues`).
 
 ## ATS resume
 
@@ -70,7 +70,7 @@ Follow `docs/rules/resume-and-apply.md`. Locked there, and carried here so the p
 
 Submit only after the student approves that exact application.
 The gate holds until at least five applications in a row need no heavy edits, and it stays after that until the student relaxes it.
-A clean pass means no heavy edits. After submit, set `clean_pass` to yes or no: `python3 -I tools/pipeline.py set <id> clean_pass=yes --why "student approved with no heavy edits"`. The live streak (`pipeline.py streak`) is the count of consecutive yes values at the end of the submitted list. A no or a blank at the end means the streak is 0.
+A clean pass means no heavy edits. After submit, set `clean_pass` to yes or no: `sh tools/py -I tools/pipeline.py set <id> clean_pass=yes --why "student approved with no heavy edits"`. The live streak (`pipeline.py streak`) is the count of consecutive yes values at the end of the submitted list. A no or a blank at the end means the streak is 0.
 A named hiring manager, founder, or recruiter is useful for a same-day note, but a missing name does not block submit after review.
 
 ## Pipeline
@@ -78,11 +78,11 @@ A named hiring manager, founder, or recruiter is useful for a same-day note, but
 The only application record is `data/pipeline.sqlite`, changed only through `tools/pipeline.py` (every change is an event). How-to: `docs/pipeline.md`.
 
 ```
-python3 -I tools/pipeline.py import                       # scouts' files in data/incoming/
-python3 -I tools/pipeline.py verdict <id> KEEP --reason "..."
-python3 -I tools/pipeline.py status <id> researched --why "brief written"
-python3 -I tools/pipeline.py set <id> clean_pass=yes --why "..."
-python3 -I tools/pipeline.py streak | dues
+sh tools/py -I tools/pipeline.py import                       # scouts' files in data/incoming/
+sh tools/py -I tools/pipeline.py verdict <id> KEEP --reason "..."
+sh tools/py -I tools/pipeline.py status <id> researched --why "brief written"
+sh tools/py -I tools/pipeline.py set <id> clean_pass=yes --why "..."
+sh tools/py -I tools/pipeline.py streak | dues
 ```
 A form that was clicked but not confirmed is marked unconfirmed by the applicant tool. Confirm it after the student checks.
 On a reply, interview, or rejection, update the stage with a `--why` that names the email.

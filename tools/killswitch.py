@@ -9,15 +9,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import crew as K
 
 def where(p):
-    home = os.path.expanduser('~')
-    if p == f'{K.ROOT}/STOP': return f'STOP in this folder ({p})'
-    if p.startswith(home + os.sep): return '~' + p[len(home):]
+    n = lambda x: os.path.normcase(os.path.normpath(x))   # Windows mixes separators: C:\Users\me/STOP-AGENTS
+    home = os.path.normpath(os.path.expanduser('~'))
+    if n(p) == n(f'{K.ROOT}/STOP'): return f'STOP in this folder ({p})'
+    if n(p).startswith(n(home) + os.sep): return '~' + os.path.normpath(p)[len(home):].replace(os.sep, '/')
     return p
 
 if __name__ == '__main__':
     a = sys.argv[1] if len(sys.argv) > 1 else 'status'
     if a == 'stop':
-        open(K.STOPFILE, 'w').write(f'stopped by the student at {K.now():%F %T}\n')
+        open(K.STOPFILE, 'w', encoding='utf-8').write(f'stopped by the student at {K.now():%F %T}\n')
         K.log('killswitch', 'STOP on'); print(f'STOPPED. Every job stops at its next step. Turn it off with /crew-resume. ({K.STOPFILE})')
     elif a == 'resume':
         removed, failed = [], []

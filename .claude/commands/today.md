@@ -1,9 +1,9 @@
 ---
 description: Open today's pages. TODAY.html (review packs, numbered), MORNING.md and needs-reply.html.
 disable-model-invocation: true
-allowed-tools: Bash(python3 -I tools/today.py)
+allowed-tools: Bash(sh tools/py -I tools/today.py)
 ---
-!`python3 -I tools/today.py`
+!`sh tools/py -I tools/today.py`
 
 Show the student, in a short summary: the numbered items above (the same numbers as TODAY.html), what needs them first
 from MORNING.md (questions, replies, deadlines), how many packs wait for review, and the commands: `/approve <numbers>`

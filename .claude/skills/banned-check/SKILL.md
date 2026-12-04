@@ -10,7 +10,7 @@ built or drafted. In other modes, skip this skill.
 
 ## Step 0: the list, in code
 
-`python3 -I tools/banned.py check "<company>"`. It matches employer-wide and under any common spelling (case, accents,
+`sh tools/py -I tools/banned.py check "<company>"`. It matches employer-wide and under any common spelling (case, accents,
 punctuation, Inc/LLC, joined words, a city after the name, a name in brackets). An acquired firm counts as its acquirer:
 check both names. "blocked" means DQ with the reason it prints. "clear-list" means run the three web checks.
 
@@ -30,7 +30,7 @@ Run all three and record each result, even "no hits":
 - A plain internship program with no Northeastern link: **hold** for the student, with the evidence.
 - An incidental word only (a "co-op" mention with no Northeastern link): **clear**, with the quote.
 
-Record it: `python3 -I tools/banned.py record "<company>" --s1 "<result>" --s2 "<result>" --s3 "<result>"
+Record it: `sh tools/py -I tools/banned.py record "<company>" --s1 "<result>" --s2 "<result>" --s3 "<result>"
 --verdict ban|hold|clear --evidence <url>`. A ban is appended to `profile/banned-employers.md` (never rewritten).
 Lines the student marked `[UNBANNED ...]` are allowed.
 

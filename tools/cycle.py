@@ -29,7 +29,7 @@ def step(name):
     mark(name); K.log('cycle', f'step {name}'); print(f'go: {name}')
 
 def py(tool, *args):
-    r = subprocess.run([sys.executable, '-I', f'{K.ROOT}/tools/{tool}', *args], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, '-I', f'{K.ROOT}/tools/{tool}', *args], capture_output=True, text=True, encoding='utf-8', errors='replace')
     out = (r.stdout + r.stderr).strip()
     if out: print('   ' + out.replace('\n', '\n   '))
     if r.returncode == 3: sys.exit(3)  # a tool saw the kill switch

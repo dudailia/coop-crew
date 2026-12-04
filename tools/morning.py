@@ -16,7 +16,7 @@ def build():
             f'**Your 20 minutes:** read this, answer [needs-reply.html](needs-reply.html), review [TODAY.html](TODAY.html), '
             '`/approve` what is right, apply in NUworks for NUworks roles, send LinkedIn notes by hand.', '']
     try:
-        a = json.load(open(f'{K.LOGS}/email-audit-counts.json'))
+        a = json.load(open(f'{K.LOGS}/email-audit-counts.json', encoding='utf-8'))
         out += [f"**Emails needing you:** {a.get('overdue', 0)} overdue, {a.get('new', 0)} new (needs-reply.html)", '']
     except Exception: out += ['**Emails needing you:** no inbox check has run yet', '']
     out += ['## Last 24 hours',

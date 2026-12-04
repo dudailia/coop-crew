@@ -17,12 +17,12 @@ You are outreach. Read first: `profile/settings.json` (writing, regions, work_au
 2. Write each email to the outreach-rules format, specific to that person and company, from facts and their own page.
    Write the follow-up too (at most 2 lines).
 3. Write the drafts as one JSON list to `data/incoming/emails-<YYYYMMDD-HHMM>.json` (format in the outreach-rules skill).
-4. Run `python3 -I tools/check_msgs.py --drafts data/incoming/emails-<...>.json`. Fix every problem it lists in that
+4. Run `sh tools/py -I tools/check_msgs.py --drafts data/incoming/emails-<...>.json`. Fix every problem it lists in that
    file (never the settings or the rules) and run it again until it prints "problems: 0". Then plan them:
-   `python3 -I tools/plan_emails.py data/incoming/emails-<...>.json` (one email per person ever; a slot in each region's
+   `sh tools/py -I tools/plan_emails.py data/incoming/emails-<...>.json` (one email per person ever; a slot in each region's
    window; nothing goes out until the student approves the id).
 5. Never run `send_due.py` with options, never touch Mail or AppleScript, never mark anything approved or sent.
 
 Reply with one line per draft: id, company, person, slot, checker result.
 
-**Running tools.** From the repo root, exactly `python3 -I tools/<name>.py <args>` (in the demo, `COOP_STATE=demo python3 -I tools/...`): no absolute paths, no other `VAR=` prefixes (`COOP_JEV` and `COOP_MAIL_ADAPTER` already come from the environment), one command per call, and no `; echo $?`, loops or heredocs. Headless runs allow only that form; anything else stops at a permission prompt. Change files with Write or Edit, never with python or sed.
+**Running tools.** From the repo root, exactly `sh tools/py -I tools/<name>.py <args>` (in the demo, `COOP_STATE=demo sh tools/py -I tools/...`): no absolute paths, no other `VAR=` prefixes (`COOP_JEV` and `COOP_MAIL_ADAPTER` already come from the environment), one command per call, and no `; echo $?`, loops or heredocs. Headless runs allow only that form; anything else stops at a permission prompt. Change files with Write or Edit, never with python or sed.

@@ -12,25 +12,25 @@ SAMPLE = f'{ROOT}/templates/sample-student/profile'
 def make_state(**settings):
     st = tempfile.mkdtemp(prefix='coop-test-')
     shutil.copytree(SAMPLE, f'{st}/profile')
-    s = json.load(open(f'{st}/profile/settings.json'))
+    s = json.load(open(f'{st}/profile/settings.json', encoding='utf-8'))
     s.setdefault('mail', {})['adapter'] = 'mock'
     for k, v in settings.items():
         if isinstance(v, dict): s.setdefault(k, {}).update(v)
         else: s[k] = v
-    json.dump(s, open(f'{st}/profile/settings.json', 'w'), indent=1)
+    json.dump(s, open(f'{st}/profile/settings.json', 'w', encoding='utf-8'), indent=1)
     return st
 
 def run(st, tool, *args, env=None, check=False):
     e = {**os.environ, 'COOP_STATE': st, 'COOP_JEV': 'mock', **(env or {})}
     e.pop('COOP_MAIL_ADAPTER', None)
     if env and 'COOP_MAIL_ADAPTER' in env: e['COOP_MAIL_ADAPTER'] = env['COOP_MAIL_ADAPTER']
-    r = subprocess.run([sys.executable, '-I', f'{TOOLS}/{tool}', *args], env=e, capture_output=True, text=True, timeout=300)
+    r = subprocess.run([sys.executable, '-I', f'{TOOLS}/{tool}', *args], env=e, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
     if check and r.returncode: raise AssertionError(f'{tool} {args} failed ({r.returncode}):\n{r.stdout}\n{r.stderr}')
     return r
 
 def calls(st, log, action):
     p = f'{st}/logs/{log}'
-    return [json.loads(l) for l in open(p)] if os.path.exists(p) else []
+    return [json.loads(l) for l in open(p, encoding='utf-8')] if os.path.exists(p) else []
 
 def actions(st, log, action): return [x for x in calls(st, log, action) if x['action'] == action]
 
@@ -49,7 +49,7 @@ def drafts(st, n=2):
            'domains': ['example.com'], 'source_url': 'https://example.com/team', 'region': 'Boston',
            'subject': 'Spring 2027 co-op', 'body': GOOD_BODY, 'followup_subject': 'Re: Spring 2027 co-op', 'followup_body': GOOD_FU}
           for i in range(1, n + 1)]
-    p = f'{st}/data/incoming/emails-test.json'; json.dump(xs, open(p, 'w')); return p
+    p = f'{st}/data/incoming/emails-test.json'; json.dump(xs, open(p, 'w', encoding='utf-8')); return p
 
 def full_cycle(st):
     r = run(st, 'cycle.py', 'run', '--offline', env={'COOP_MAIL_ADAPTER': 'mock'})
@@ -134,17 +134,17 @@ class T4_ResumeOnePage(unittest.TestCase):
     def test_one_page_passes_two_pages_fail(self):
         st = make_state()
         os.makedirs(f'{st}/out/one'); os.makedirs(f'{st}/out/two')
-        base = open(f'{SAMPLE}/resume.md').read()
-        open(f'{st}/out/one/resume.md', 'w').write(base)
+        base = open(f'{SAMPLE}/resume.md', encoding='utf-8').read()
+        open(f'{st}/out/one/resume.md', 'w', encoding='utf-8').write(base)
         exp = base.split('## Experience\n')[1].split('## Projects')[0]
-        open(f'{st}/out/two/resume.md', 'w').write(base.replace('## Projects', exp * 6 + '## Projects', 1))
+        open(f'{st}/out/two/resume.md', 'w', encoding='utf-8').write(base.replace('## Projects', exp * 6 + '## Projects', 1))
         one = run(st, 'resume.py', 'one')
         self.assertEqual(one.returncode, 0, one.stdout + one.stderr)
-        self.assertEqual(json.load(open(f'{st}/out/one/resume.check.json'))['pages'], 1)
+        self.assertEqual(json.load(open(f'{st}/out/one/resume.check.json', encoding='utf-8'))['pages'], 1)
         two = run(st, 'resume.py', 'two')
         self.assertEqual(two.returncode, 1, two.stdout)
         self.assertIn('must be exactly one page', two.stdout)
-        self.assertGreaterEqual(json.load(open(f'{st}/out/two/resume.check.json'))['pages'], 2)
+        self.assertGreaterEqual(json.load(open(f'{st}/out/two/resume.check.json', encoding='utf-8'))['pages'], 2)
         self.assertFalse(os.path.exists(f'{st}/out/two/resume.pdf'), 'a failed build leaves no resume.pdf')
 
     def test_setup_base_resume_and_cv_import(self):
@@ -152,8 +152,8 @@ class T4_ResumeOnePage(unittest.TestCase):
         st = make_state()
         r = run(st, 'resume.py', 'base')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(open(f'{st}/out/base/resume.md').read(), open(f'{st}/profile/resume.md').read())
-        bad = f'{st}/notes.txt'; open(bad, 'w').write('not a pdf')
+        self.assertEqual(open(f'{st}/out/base/resume.md', encoding='utf-8').read(), open(f'{st}/profile/resume.md', encoding='utf-8').read())
+        bad = f'{st}/notes.txt'; open(bad, 'w', encoding='utf-8').write('not a pdf')
         self.assertNotEqual(run(st, 'import_cv.py', bad).returncode, 0)
         self.assertFalse(os.path.exists(f'{st}/assets/cv.pdf'))
         good = f'{st}/My CV.pdf'; shutil.copyfile(f'{ROOT}/templates/sample-student/assets/cv.pdf', good)
@@ -162,8 +162,8 @@ class T4_ResumeOnePage(unittest.TestCase):
 
     def test_invented_claim_fails_the_build(self):
         st = make_state(); os.makedirs(f'{st}/out/x')
-        base = open(f'{SAMPLE}/resume.md').read()
-        open(f'{st}/out/x/resume.md', 'w').write(base.replace('used by 3 operations teams', 'used by 12 operations teams at Google'))
+        base = open(f'{SAMPLE}/resume.md', encoding='utf-8').read()
+        open(f'{st}/out/x/resume.md', 'w', encoding='utf-8').write(base.replace('used by 3 operations teams', 'used by 12 operations teams at Google'))
         r = run(st, 'resume.py', 'x')
         self.assertEqual(r.returncode, 1); self.assertIn('"12"', r.stdout); self.assertIn('Google', r.stdout)
 
@@ -183,8 +183,8 @@ class T5_CheckerFacts(unittest.TestCase):
 
     def test_planned_email_with_invented_fact_is_flagged(self):
         st = make_state(); p = drafts(st, 1)
-        xs = json.load(open(p)); xs[0]['body'] = xs[0]['body'].replace('3 operations teams', '7 operations teams at Stripe')
-        json.dump(xs, open(p, 'w'))
+        xs = json.load(open(p, encoding='utf-8')); xs[0]['body'] = xs[0]['body'].replace('3 operations teams', '7 operations teams at Stripe')
+        json.dump(xs, open(p, 'w', encoding='utf-8'))
         r = run(st, 'check_msgs.py', '--drafts', p)
         self.assertEqual(r.returncode, 1); self.assertIn('"7"', r.stdout); self.assertIn('Stripe', r.stdout)
         good = drafts(st, 1)
@@ -193,7 +193,7 @@ class T5_CheckerFacts(unittest.TestCase):
 class T6_SelfDevelopedBanned(unittest.TestCase):
     def setUp(self):
         self.st = make_state(mode='self-developed')
-        open(f'{self.st}/profile/banned-employers.md', 'w').write('# Banned employers\n\n- Acme Robotics Inc. | careers.northeastern.edu listing\n- Ramp\n')
+        open(f'{self.st}/profile/banned-employers.md', 'w', encoding='utf-8').write('# Banned employers\n\n- Acme Robotics Inc. | careers.northeastern.edu listing\n- Ramp\n')
 
     def test_listed_employer_blocked_under_other_spellings(self):
         for name in ('ACME-Robotics, LLC', 'AcmeRobotics', 'acme robotics boston', 'Acmé Robotics (US)', 'The Acme Robotics Company'):
@@ -206,7 +206,7 @@ class T6_SelfDevelopedBanned(unittest.TestCase):
         os.makedirs(f'{self.st}/data/incoming', exist_ok=True)
         json.dump([{'source': 'web', 'company': 'ACME-Robotics, LLC', 'title': 'Software Engineering Co-op', 'location': 'Boston, MA',
                     'url': 'https://example.com/jobs/1', 'description': 'A spring co-op from January to June.'}],
-                  open(f'{self.st}/data/incoming/r.json', 'w'))
+                  open(f'{self.st}/data/incoming/r.json', 'w', encoding='utf-8'))
         run(self.st, 'pipeline.py', 'import', check=True)
         rid = db(self.st).execute('select id from roles').fetchone()[0]
         r = run(self.st, 'pipeline.py', 'verdict', rid, 'KEEP', '--reason', 'looks great')
@@ -217,10 +217,10 @@ class T6_SelfDevelopedBanned(unittest.TestCase):
 
     def test_external_mode_does_not_use_the_banned_list(self):
         st = make_state(mode='external')
-        open(f'{st}/profile/banned-employers.md', 'w').write('- Acme Robotics Inc.\n')
+        open(f'{st}/profile/banned-employers.md', 'w', encoding='utf-8').write('- Acme Robotics Inc.\n')
         r = run(st, 'pipeline.py', 'init'); self.assertEqual(r.returncode, 0)
         out = subprocess.run([sys.executable, '-I', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import crew; print(crew.blocked("AcmeRobotics"))', TOOLS],
-                             env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True).stdout.strip()
+                             env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.strip()
         self.assertEqual(out, 'None')
 
 class Screen_CoopTermInTitle(unittest.TestCase):
@@ -230,7 +230,7 @@ class Screen_CoopTermInTitle(unittest.TestCase):
         titles = {'Software Engineering Co-op (Spring 2027)': None, 'Software Engineering Co-op [Fall 2027]': 'DQ',
                   'Software Engineering Co-op - Spring 2028': 'DQ', 'Software Engineering Co-op': None}
         json.dump([{'source': 'web', 'company': f'Fernway {i}', 'title': t, 'location': 'Boston, MA', 'url': f'https://example.com/jobs/{i}',
-                    'description': 'A six-month co-op.'} for i, t in enumerate(titles)], open(f'{st}/data/incoming/r.json', 'w'))
+                    'description': 'A six-month co-op.'} for i, t in enumerate(titles)], open(f'{st}/data/incoming/r.json', 'w', encoding='utf-8'))
         run(st, 'pipeline.py', 'import', check=True); run(st, 'screen_rules.py', check=True)
         got = {r['title']: (r['verdict'] or None, r['reason']) for r in db(st).execute('select title, verdict, reason from roles')}
         for t, want in titles.items():
@@ -240,12 +240,12 @@ class Screen_CoopTermInTitle(unittest.TestCase):
 class T8_KillSwitch(unittest.TestCase):
     def guard(self, st, tool, inp):
         return subprocess.run([sys.executable, '-I', f'{TOOLS}/guard.py'], input=json.dumps({'tool_name': tool, 'tool_input': inp}),
-                              env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True)
+                              env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
     def test_guard_blocks_every_acting_tool_while_stopped(self):
         st = make_state()
         self.assertEqual(self.guard(st, 'Bash', {'command': 'python3 -I tools/pipeline.py list'}).returncode, 0)
-        open(f'{st}/STOP', 'w').write('x')
+        open(f'{st}/STOP', 'w', encoding='utf-8').write('x')
         for tool, inp in (('Bash', {'command': 'python3 -I tools/pipeline.py list'}), ('Write', {'file_path': f'{st}/out/a.md'}),
                           ('Agent', {'prompt': 'go'}), ('WebFetch', {'url': 'https://example.com'}), ('mcp__nuworks__nuworks_search', {})):
             r = self.guard(st, tool, inp)
@@ -256,23 +256,23 @@ class T8_KillSwitch(unittest.TestCase):
         st = make_state()
         e = {**os.environ, 'COOP_STATE': st, 'COOP_JEV': 'mock', 'COOP_MAIL_ADAPTER': 'mock'}
         p = subprocess.Popen([sys.executable, '-I', f'{TOOLS}/cycle.py', 'run', '--offline', '--step-delay', '1.5'], env=e,
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
         cyc = f'{st}/logs/cycle.json'
         for _ in range(100):
             time.sleep(0.1)
-            if os.path.exists(cyc) and any(s['status'] == 'done' for s in json.load(open(cyc))['steps']): break
-        done_before = sum(1 for s in json.load(open(cyc))['steps'] if s['status'] == 'done')
-        open(f'{st}/STOP', 'w').write('stop')
+            if os.path.exists(cyc) and any(s['status'] == 'done' for s in json.load(open(cyc, encoding='utf-8'))['steps']): break
+        done_before = sum(1 for s in json.load(open(cyc, encoding='utf-8'))['steps'] if s['status'] == 'done')
+        open(f'{st}/STOP', 'w', encoding='utf-8').write('stop')
         out, _ = p.communicate(timeout=60)
         self.assertEqual(p.returncode, 3, out)
-        steps = json.load(open(cyc))['steps']
+        steps = json.load(open(cyc, encoding='utf-8'))['steps']
         done_after = sum(1 for s in steps if s['status'] == 'done')
         self.assertLessEqual(done_after - done_before, 1, f'at most the step already running may finish: {steps}')
         self.assertEqual(steps[-1]['status'], 'stopped')
         self.assertIn('STOP', out)
 
     def test_tools_refuse_while_stopped(self):
-        st = make_state(); open(f'{st}/STOP', 'w').write('x')
+        st = make_state(); open(f'{st}/STOP', 'w', encoding='utf-8').write('x')
         for tool, args in (('applicant.py', ['submit', 'x']), ('send_due.py', []), ('screen_rules.py', []), ('cycle.py', ['step', 'scout'])):
             r = run(st, tool, *args)
             self.assertEqual(r.returncode, 3, f'{tool}: {r.stdout}{r.stderr}')
@@ -280,7 +280,7 @@ class T8_KillSwitch(unittest.TestCase):
 class Guard_RulesInCode(unittest.TestCase):
     def guard(self, tool, inp):
         return subprocess.run([sys.executable, '-I', f'{TOOLS}/guard.py'], input=json.dumps({'tool_name': tool, 'tool_input': inp}),
-                              env={**os.environ, 'COOP_STATE': tempfile.mkdtemp()}, capture_output=True, text=True).returncode
+                              env={**os.environ, 'COOP_STATE': tempfile.mkdtemp()}, capture_output=True, text=True, encoding='utf-8', errors='replace').returncode
 
     def test_blocked(self):
         for cmd in ('npx jev submit abc', 'cd vendor/jev/src && npx --no-install jev submit x', 'npx jev daily --send',
@@ -355,7 +355,7 @@ class Guard_RulesInCode(unittest.TestCase):
     def test_every_write_rule_has_an_edit_rule(self):
         # Claude Code checks the Write tool against Edit(...) rules: a Write(...) rule alone is not applied, and a headless
         # /run then cannot hand off through data/incoming/ (found in the live acceptance run, 2026-11-14)
-        allow = json.load(open(f'{ROOT}/.claude/settings.json'))['permissions']['allow']
+        allow = json.load(open(f'{ROOT}/.claude/settings.json', encoding='utf-8'))['permissions']['allow']
         for r in allow:
             m = re.fullmatch(r'Write\((.*)\)', r)
             if m: self.assertIn(f'Edit({m.group(1)})', allow, f'{r} needs a matching Edit rule')
@@ -384,12 +384,12 @@ class NUworks_DefaultPath(unittest.TestCase):
 
     def incoming(self, prefix):
         fs = sorted(glob.glob(f'{self.st}/data/incoming/{prefix}-*.json'))
-        return [r for f in fs for r in json.load(open(f))]
+        return [r for f in fs for r in json.load(open(f, encoding='utf-8'))]
 
     def test_alert_email_becomes_nuworks_rows(self):
         shutil.copy(f'{FIX}/alert.eml', f'{self.st}/data/inbox/alert.eml')
         # an ordinary email in the same folder is not an alert
-        open(f'{self.st}/data/inbox/recruiter.eml', 'w').write('From: Sam Lee <sam@example.com>\nSubject: Coffee chat?\n'
+        open(f'{self.st}/data/inbox/recruiter.eml', 'w', encoding='utf-8').write('From: Sam Lee <sam@example.com>\nSubject: Coffee chat?\n'
             'Date: Fri, 13 Nov 2026 09:00:00 -0500\nContent-Type: text/plain\n\nWould you like to talk about the data team?\n')
         r = run(self.st, 'nuworks_alerts.py', check=True)
         self.assertIn('1 alert email(s), 2 postings', r.stdout)
@@ -443,7 +443,7 @@ class NUworks_DefaultPath(unittest.TestCase):
                 'Build data pipelines in Python for six months.']))
         r = run(self.st, 'nuworks_import.py', check=True)
         self.assertIn(f'full text added to 1 role(s) already in the pipeline: {known}', r.stdout)
-        posting = open(f'{self.st}/out/{known}/posting.md').read()
+        posting = open(f'{self.st}/out/{known}/posting.md', encoding='utf-8').read()
         self.assertIn('builds SQL pipelines and Python dashboards', posting)
         self.assertNotIn('var x', posting, 'scripts are not posting text')
         rows = {x['title']: x for x in self.incoming('nuworks-import')}
@@ -463,7 +463,7 @@ class Pipeline_ApplyVerdicts(unittest.TestCase):
         r = run(st, 'pipeline.py', 'apply-verdicts', 'data/incoming/missing.json')
         self.assertEqual(r.returncode, 1); self.assertIn('nothing recorded', r.stderr)
         os.makedirs(f'{st}/data/incoming', exist_ok=True)
-        json.dump([{'id': 'zz', 'verdict': 'DQ', 'reason': 'x'}], open(f'{st}/data/incoming/v.json', 'w'))
+        json.dump([{'id': 'zz', 'verdict': 'DQ', 'reason': 'x'}], open(f'{st}/data/incoming/v.json', 'w', encoding='utf-8'))
         r = run(st, 'pipeline.py', 'apply-verdicts', 'data/incoming/v.json')   # relative to the state folder, as in /demo
         self.assertEqual(r.returncode, 0); self.assertIn('zz: not recorded: no role zz', r.stdout)
 
@@ -476,7 +476,7 @@ class T10_EmlAdapter(unittest.TestCase):
             run(st, 'send_due.py', '--now', s, env={'COOP_MAIL_ADAPTER': 'eml'}, check=True)
         out = sorted(os.listdir(f'{st}/data/outbox'))
         self.assertEqual(out, ['READY.md', 'mail-1.eml'])
-        eml = open(f'{st}/data/outbox/mail-1.eml').read()
+        eml = open(f'{st}/data/outbox/mail-1.eml', encoding='utf-8').read()
         self.assertIn('X-Unsent: 1', eml); self.assertIn('To: sam1@example.com', eml)
         self.assertEqual(db(st).execute("select status from emails where id = 'mail-1'").fetchone()[0], 'drafted')
         self.assertEqual(db(st).execute("select status from emails where id = 'mail-2'").fetchone()[0], 'planned')
@@ -492,7 +492,7 @@ class Outreach_Rules(unittest.TestCase):
     def test_one_email_per_person_and_follow_up_once_per_company(self):
         st = make_state(mail={'adapter': 'mock'})
         p = drafts(st, 1)
-        xs = json.load(open(p)); dup = dict(xs[0], id='mail-dup'); json.dump(xs + [dup], open(p, 'w'))
+        xs = json.load(open(p, encoding='utf-8')); dup = dict(xs[0], id='mail-dup'); json.dump(xs + [dup], open(p, 'w', encoding='utf-8'))
         out = run(st, 'plan_emails.py', check=True).stdout
         self.assertIn('one email per person', out)
         self.assertEqual(db(st).execute('select count(*) from emails').fetchone()[0], 1)
@@ -516,19 +516,19 @@ class Outreach_Rules(unittest.TestCase):
         e = {**os.environ, 'COOP_STATE': st}
         subprocess.run([sys.executable, '-I', f'{TOOLS}/send_due.py', '--mark-sent', 'mail-1', slot.replace('T', ' ')], env=e, check=True, capture_output=True)
         os.makedirs(f'{st}/data/inbox')
-        open(f'{st}/data/inbox/r.eml', 'w').write('From: Sam Lee <sam1@example.com>\nTo: avery.example@example.com\nSubject: Re: Spring 2027 co-op\n'
+        open(f'{st}/data/inbox/r.eml', 'w', encoding='utf-8').write('From: Sam Lee <sam1@example.com>\nTo: avery.example@example.com\nSubject: Re: Spring 2027 co-op\n'
                                                    'Date: Mon, 16 Nov 2026 09:00:00 -0500\n\nThanks Avery, can you talk Thursday?\n')
         run(st, 'inbox.py', env={'COOP_MAIL_ADAPTER': 'eml'}, check=True)
         self.assertEqual(db(st).execute("select status from emails where id = 'mail-1'").fetchone()[0], 'replied')
         due = db(st).execute("select followup_due from emails where id = 'mail-1'").fetchone()[0]
         run(st, 'send_due.py', '--now', due, env={'COOP_MAIL_ADAPTER': 'mock'}, check=True)
         self.assertEqual(actions(st, 'mock-mail.jsonl', 'draft'), [])
-        self.assertIn('Interview invite', open(f'{st}/needs-reply.html').read())  # "can you talk Thursday?" is a call offer
+        self.assertIn('Interview invite', open(f'{st}/needs-reply.html', encoding='utf-8').read())  # "can you talk Thursday?" is a call offer
 
     def test_hard_cap_40(self):
         st = make_state(limits={'emails_per_day': 500})
         r = subprocess.run([sys.executable, '-I', '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import crew; print(crew.EMAILS_PER_DAY)', TOOLS],
-                           env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True)
+                           env={**os.environ, 'COOP_STATE': st}, capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(r.stdout.strip(), '40')
 
 class Gate_Rules(unittest.TestCase):
@@ -538,8 +538,8 @@ class Gate_Rules(unittest.TestCase):
         d = f'{st}/out/{rid}'
         os.remove(f'{d}/brief.md')
         json.dump([{'label': 'Why this company?', 'required': True},
-                   {'label': 'Confirm this answer is your own work, written without the use of AI', 'required': True}], open(f'{d}/questions.json', 'w'))
-        open(f'{d}/answers.md', 'w').write('## Confirm this answer is your own work, written without the use of AI\nYes it is.\n')
+                   {'label': 'Confirm this answer is your own work, written without the use of AI', 'required': True}], open(f'{d}/questions.json', 'w', encoding='utf-8'))
+        open(f'{d}/answers.md', 'w', encoding='utf-8').write('## Confirm this answer is your own work, written without the use of AI\nYes it is.\n')
         r = run(st, 'gate.py', rid)
         self.assertEqual(r.returncode, 1)
         for want in ('no Company brief', 'required question not answered: "Why this company?"', 'written without AI'):
@@ -551,17 +551,17 @@ class T9_PersonalDataScan(unittest.TestCase):
     def test_scan_finds_planted_data_and_passes_the_repo(self):
         # The planted values are built at run time, so this test file itself contains none of them.
         name, mail, phone, key = 'Jane' + ' Realperson', 'jane' + '@' + 'gmail.com', '617-' + '232-' + '9911', 'sk-' + 'ant-' + 'abcdefghij' * 3
-        pat = tempfile.mktemp(); open(pat, 'w').write('\\b' + name + '\\b\n')
-        r = subprocess.run([sys.executable, '-I', f'{TOOLS}/pii_scan.py', '--patterns', pat], cwd=ROOT, capture_output=True, text=True)
+        pat = tempfile.mktemp(); open(pat, 'w', encoding='utf-8').write('\\b' + name + '\\b\n')
+        r = subprocess.run([sys.executable, '-I', f'{TOOLS}/pii_scan.py', '--patterns', pat], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(r.returncode, 0, r.stdout)
         repo = tempfile.mkdtemp(); shutil.copytree(TOOLS, f'{repo}/tools')
         subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
-        open(f'{repo}/notes.md', 'w').write(f'Contact {name} at {mail} or {phone}. key {key}\n'
+        open(f'{repo}/notes.md', 'w', encoding='utf-8').write(f'Contact {name} at {mail} or {phone}. key {key}\n'
                                             'Sample: avery.example@example.com, (617) 555-0142\n')
         subprocess.run(['git', 'add', '-A'], cwd=repo, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x'], cwd=repo, check=True)
         os.remove(f'{repo}/notes.md')  # gone from the tree, still in the history
-        r = subprocess.run([sys.executable, '-I', f'{repo}/tools/pii_scan.py', '--patterns', pat], cwd=repo, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, '-I', f'{repo}/tools/pii_scan.py', '--patterns', pat], cwd=repo, capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(r.returncode, 1)
         for want in (mail, phone, 'Anthropic key', name): self.assertIn(want, r.stdout)
         self.assertNotIn('avery.example', r.stdout); self.assertNotIn('555', r.stdout)
@@ -589,12 +589,13 @@ class Bootstrap_OneLine(unittest.TestCase):
     def boot(self, *args, env=None, path=None):
         home = tempfile.mkdtemp(prefix='coop-boot-home-')
         e = {'HOME': home, 'PATH': path or os.environ['PATH'], 'COOP_CREW_DIR': f'{home}/coop-crew', **(env or {})}
-        r = subprocess.run(['bash', f'{ROOT}/bootstrap.sh', *args], env=e, capture_output=True, text=True, timeout=120)
+        r = subprocess.run(['bash', f'{ROOT}/bootstrap.sh', *args], env=e, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         return r, home
 
+    @unittest.skipIf(os.name == 'nt', 'bootstrap.sh is the macOS, Linux and WSL install; Windows uses install.ps1')
     def test_old_node_is_reported_and_nothing_changes(self):
         fake = tempfile.mkdtemp(prefix='coop-fake-bin-')
-        with open(f'{fake}/node', 'w') as f: f.write('#!/bin/sh\necho 16\n')   # node -p ... prints the major version
+        with open(f'{fake}/node', 'w', encoding='utf-8') as f: f.write('#!/bin/sh\necho 16\n')   # node -p ... prints the major version
         os.chmod(f'{fake}/node', 0o755)
         r, home = self.boot(path=f'{fake}:{os.path.dirname(sys.executable)}:/usr/bin:/bin')
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
@@ -602,9 +603,10 @@ class Bootstrap_OneLine(unittest.TestCase):
         self.assertIn('Nothing was downloaded or changed', r.stdout)
         self.assertFalse(os.path.exists(f'{home}/coop-crew'))
 
+    @unittest.skipIf(os.name == 'nt', 'bootstrap.sh is the macOS, Linux and WSL install; Windows uses install.ps1')
     def test_python_38_gets_the_ubuntu_fix(self):
         fake = tempfile.mkdtemp(prefix='coop-fake-bin-')
-        with open(f'{fake}/python3', 'w') as f:   # Ubuntu 20.04's Python: 3.8, too old
+        with open(f'{fake}/python3', 'w', encoding='utf-8') as f:   # Ubuntu 20.04's Python: 3.8, too old
             f.write('#!/bin/sh\ncase "$*" in *version_info*) exit 1 ;; *platform*) echo 3.8.10 ;; esac\n')
         os.chmod(f'{fake}/python3', 0o755)
         r, home = self.boot(path=f'{fake}:{os.environ["PATH"]}')
@@ -612,27 +614,29 @@ class Bootstrap_OneLine(unittest.TestCase):
         self.assertIn('need  Python 3.9 or newer (you have 3.8.10)', r.stdout)
         self.assertFalse(os.path.exists(f'{home}/coop-crew'))
 
+    @unittest.skipIf(os.name == 'nt', 'bootstrap.sh is the macOS, Linux and WSL install; Windows uses install.ps1')
     def test_check_mode_changes_nothing(self):
         r, home = self.boot('--check')
         self.assertIn('checking your computer', r.stdout)
         self.assertNotIn('Getting coop-crew', r.stdout)
         self.assertFalse(os.path.exists(f'{home}/coop-crew'))
 
+    @unittest.skipIf(os.name == 'nt', 'bootstrap.sh is the macOS, Linux and WSL install; Windows uses install.ps1')
     def test_a_folder_that_is_not_coop_crew_is_left_alone(self):
-        if subprocess.run(['bash', f'{ROOT}/bootstrap.sh', '--check'], capture_output=True, text=True,
+        if subprocess.run(['bash', f'{ROOT}/bootstrap.sh', '--check'], capture_output=True, text=True, encoding='utf-8', errors='replace',
                           env={**os.environ, 'HOME': tempfile.mkdtemp()}).returncode:
             self.skipTest('this machine lacks a prerequisite')
         home = tempfile.mkdtemp(prefix='coop-boot-home-'); os.makedirs(f'{home}/coop-crew')
-        open(f'{home}/coop-crew/notes.txt', 'w').write('mine')
+        open(f'{home}/coop-crew/notes.txt', 'w', encoding='utf-8').write('mine')
         r, _ = self.boot(env={'HOME': home, 'COOP_CREW_DIR': f'{home}/coop-crew'})
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn('is not a coop-crew folder', r.stdout)
         self.assertEqual(os.listdir(f'{home}/coop-crew'), ['notes.txt'])
-        self.assertEqual(open(f'{home}/coop-crew/notes.txt').read(), 'mine')
+        self.assertEqual(open(f'{home}/coop-crew/notes.txt', encoding='utf-8').read(), 'mine')
 
     def test_every_install_link_names_the_same_release(self):
-        ref = re.search(r'COOP_CREW_REF:-(v[0-9.]+)', open(f'{ROOT}/bootstrap.sh').read()).group(1)
-        version = json.load(open(f'{ROOT}/package.json'))['version']
+        ref = re.search(r'COOP_CREW_REF:-(v[0-9.]+)', open(f'{ROOT}/bootstrap.sh', encoding='utf-8').read()).group(1)
+        version = json.load(open(f'{ROOT}/package.json', encoding='utf-8'))['version']
         self.assertTrue(f'v{version}'.startswith(ref), f'package.json {version} vs bootstrap {ref}')
         for doc in ('README.md', 'SETUP-WITH-CLAUDE.md', 'GUIDE.md', 'docs/talk/BEFORE-THE-TALK.md', 'docs/talk/slides.tpl.html',
                     'bootstrap.sh'):
@@ -659,7 +663,7 @@ def frontmatter(name):
 
 def guard_call(event, env=None):
     return subprocess.run([sys.executable, '-I', f'{TOOLS}/guard.py'], input=json.dumps(event),
-                          env={**os.environ, 'COOP_STATE': tempfile.mkdtemp(), **(env or {})}, capture_output=True, text=True)
+                          env={**os.environ, 'COOP_STATE': tempfile.mkdtemp(), **(env or {})}, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
 class StudentCommands_RunThemselves(unittest.TestCase):
     """v1.2 fix: /approve, /skip and /crew-resume run their tool when the student types them, not through a model tool
@@ -711,8 +715,8 @@ class StudentCommands_RunThemselves(unittest.TestCase):
 
     def test_resume_works_while_stopped_and_clears_both_stop_files(self):
         st, home = make_state(), tempfile.mkdtemp(prefix='coop-home-')
-        open(f'{st}/STOP', 'w').write('x'); open(f'{home}/STOP-AGENTS', 'w').close()
-        e = {'HOME': home}
+        open(f'{st}/STOP', 'w', encoding='utf-8').write('x'); open(f'{home}/STOP-AGENTS', 'w', encoding='utf-8').close()
+        e = {'HOME': home, 'USERPROFILE': home}   # ~ is USERPROFILE on Windows
         # while stopped the guard blocks every acting model call, the resume command included...
         self.assertEqual(guard_call({'tool_name': 'Bash', 'tool_input': {'command': 'python3 -I tools/killswitch.py resume'}}, {'COOP_STATE': st, **e}).returncode, 2)
         self.assertEqual(run(st, 'killswitch.py', 'status', env=e).returncode, 1)
@@ -722,14 +726,14 @@ class StudentCommands_RunThemselves(unittest.TestCase):
         self.assertIn('~/STOP-AGENTS', r.stdout); self.assertIn(f'{st}/STOP', r.stdout)
         self.assertEqual(run(st, 'killswitch.py', 'status', env=e).returncode, 0)
         self.assertIn('was not on', run(st, 'killswitch.py', 'resume', env=e).stdout)
-        open(f'{home}/STOP-AGENTS', 'w').close()
+        open(f'{home}/STOP-AGENTS', 'w', encoding='utf-8').close()
         r = run(st, 'killswitch.py', 'resume', env=e)
         self.assertIn('Removed: ~/STOP-AGENTS.', r.stdout); self.assertNotIn('/STOP ', r.stdout)
 
     def test_guard_and_tools_honour_the_same_stop_files(self):
         code = ('import importlib.util as u, sys; sys.path.insert(0, sys.argv[1]); import crew; s = u.spec_from_file_location("g", sys.argv[1] + "/guard.py");'
                 ' g = u.module_from_spec(s); s.loader.exec_module(g); print(sorted(set(g.STOPS)) == sorted(set(crew.STOPFILES)))')
-        r = subprocess.run([sys.executable, '-I', '-c', code, TOOLS], env={**os.environ, 'COOP_STATE': make_state()}, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, '-I', '-c', code, TOOLS], env={**os.environ, 'COOP_STATE': make_state()}, capture_output=True, text=True, encoding='utf-8', errors='replace')
         self.assertEqual(r.stdout.strip(), 'True', r.stderr)
 
 class StudentCommands_ItemNumbers(unittest.TestCase):

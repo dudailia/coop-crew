@@ -34,6 +34,6 @@ the three results in the verdict's `banned_check`.
 Output with Write: `data/incoming/verdicts-<YYYYMMDD-HHMM>.json`, a list of
 `{"id", "verdict": "KEEP|HOLD|DQ", "reason", "question", "banned_check": {"s1", "s2", "s3", "verdict", "evidence"}}`
 (`question` only for HOLD, `banned_check` only in self-developed mode). The conductor records it with
-`python3 -I tools/pipeline.py apply-verdicts <file>`, which refuses a KEEP for a blocked employer.
+`sh tools/py -I tools/pipeline.py apply-verdicts <file>`, which refuses a KEEP for a blocked employer.
 
 Reply with a one-line verdict per role.

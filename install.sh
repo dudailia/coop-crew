@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# coop-crew installer: macOS, Linux, or Windows through WSL. No API keys; Claude Code runs on your own Claude plan.
+# coop-crew installer: macOS, Linux, or Windows through WSL (native Windows: install.ps1). No API keys; Claude Code runs on your own Claude plan.
 #   ./install.sh            install everything
 #   ./install.sh --no-jev   skip jev-job-search (the form filler)
 # It checks python3 3.9+, node 18+ and git; installs the Node packages and Playwright's Chromium; installs the patched
@@ -15,7 +15,7 @@ START=$(date +%s)
 case "$(uname -s)" in
   Darwin) OS=macos ;;
   Linux) if grep -qi microsoft /proc/version 2>/dev/null; then OS=wsl; else OS=linux; fi ;;
-  *) fail "unsupported system $(uname -s). On Windows, run install.ps1 (it uses WSL)." ;;
+  *) fail "unsupported system $(uname -s). On Windows, run install.ps1 in PowerShell (native, no WSL needed)." ;;
 esac
 say "coop-crew install ($OS)"
 

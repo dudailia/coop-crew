@@ -45,7 +45,7 @@ sender (`tools/send_due.py`) enforce most of this in code; this skill is how to 
 
 ## Draft file format
 
-Write drafts as a JSON list to `data/incoming/emails-<date>.json`, then run `python3 -I tools/plan_emails.py`:
+Write drafts as a JSON list to `data/incoming/emails-<date>.json`, then run `sh tools/py -I tools/plan_emails.py`:
 
 ```json
 [{"id": "acme-1", "role_id": "<role id or empty>", "company": "Acme", "person": "Sam Lee", "to": "sam@example.com",
