@@ -40,6 +40,17 @@ happened. Keep each message short.
   repository, use `v1.2`. Read files with `curl -fsSL` or WebFetch on `raw.githubusercontent.com` links; the student may
   not have the `gh` tool.
 
+### Step 0. Native Windows: stop here
+
+coop-crew does not run on native Windows (its tools need macOS or Linux). You are on native Windows if your environment
+says the platform is Windows (`win32`), your shell is PowerShell or cmd, or `uname -s` prints something starting with
+`MINGW`, `MSYS` or `CYGWIN`. Inside WSL (the Ubuntu app) the platform is Linux: go on to step 1.
+
+On native Windows, run no command and install nothing. Tell the student exactly this, then stop:
+
+> coop-crew needs macOS, Linux or the Ubuntu app (WSL) on Windows. Easiest tonight: pair up with someone on a Mac. To
+> set it up later, install WSL with 'wsl --install', restart, open Ubuntu and paste the setup line again.
+
 ### Step 1. Say what will happen
 
 Tell the student, in three short lines: you will check their computer, download coop-crew into `~/coop-crew` and
