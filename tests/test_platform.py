@@ -246,8 +246,10 @@ class Lock_EveryPlatform(unittest.TestCase):
         self.assertIn('got it', out, err)
         self.assertFalse(os.path.exists(os.path.join(st, 'logs', 'nuworks.busy')))
 
-@unittest.skipUnless(WINDOWS, 'Windows only')
 class Windows_SaysItPlainly(unittest.TestCase):
+    def setUp(self):
+        if not WINDOWS: self.skipTest('Windows only')
+
     def tool(self, *args):
         st = tempfile.mkdtemp(prefix='coop-win-')
         return subprocess.run([sys.executable, '-I', *args], capture_output=True, text=True, encoding='utf-8', errors='replace',
