@@ -10,8 +10,8 @@ until you approve that exact item.
 
 | Item | Cost | Notes |
 |---|---|---|
-| A Mac, Linux, or Windows with WSL | Free | On Windows, `install.ps1` runs everything inside WSL (Ubuntu) |
-| Python 3.9+ and git | Free | Mac: `xcode-select --install`. Ubuntu/WSL: `sudo apt install python3 git` |
+| A Mac, Linux, or Windows 10/11 | Free | Windows: native with `install.ps1` (no WSL needed), or inside WSL with `install.sh` |
+| Python 3.9+ and git | Free | Mac: `xcode-select --install`. Ubuntu/WSL: `sudo apt install python3 git`. Windows: `winget install Git.Git Python.Python.3.13` |
 | Node.js 18+ (22+ for the form filler) | Free | nodejs.org or `nvm install 22` |
 | Claude Code with a paid Claude plan (Pro or Max) | Plan price | `curl -fsSL https://claude.ai/install.sh \| bash` ([code.claude.com/docs/en/setup](https://code.claude.com/docs/en/setup)); if it says `~/.local/bin` is not in your PATH, run the line it prints. Signed in with your Claude account; no API key |
 | Your CV as a PDF | | The version you want employers to see |
@@ -38,7 +38,10 @@ git clone https://github.com/dudailia/coop-crew && cd coop-crew && ./install.sh 
 The installer checks Python, Node and git; installs the Node packages and Playwright's Chromium (for resume PDFs and the
 optional NUworks browser reader); installs jev-job-search (the form filler, Node 22+ only) in prepare mode; keeps the
 NUworks browser reader disabled; runs the health check; and prints the next step. It downloads about 280 MB and takes 5
-minutes or so on a new machine. On Windows: open PowerShell in the folder and run `.\install.ps1`.
+minutes or so on a new machine. On Windows: open PowerShell in the folder and run
+`powershell -ExecutionPolicy Bypass -File install.ps1`. On Windows, for now, there are no schedules (type `/run` each
+day), approved emails are saved as `.eml` drafts in `data/outbox` that you send yourself, and the form filler is not
+installed (you submit review packs by hand).
 
 The first time you run `claude` in the folder, accept the trust dialog: the highlighted answer is "No, exit", so press
 the down arrow to choose "Yes, I trust this folder", then Enter. The crew's permissions and safety hook load only in a

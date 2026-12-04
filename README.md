@@ -18,7 +18,8 @@ one-page resume, the form answers and any outreach email. You read one page in t
 
 ## Quickstart
 
-You need a Mac, Linux (Ubuntu 22.04 or newer), or Windows with WSL, and Claude Code on a paid Claude plan (Pro or Max).
+You need a Mac, Linux (Ubuntu 22.04 or newer), or Windows 10 or 11 (natively, or with WSL), and Claude Code on a paid
+Claude plan (Pro or Max).
 No API key.
 
 1. **Install coop-crew with one line** in a terminal ([read the script first](https://github.com/dudailia/coop-crew/blob/v1.2/bootstrap.sh)):
@@ -27,6 +28,9 @@ No API key.
    ```
    It checks git, Python, Node.js and Claude Code and prints the fix for anything missing (it installs no system
    software itself), then installs coop-crew into `~/coop-crew` and runs the health check. Running it again is safe.
+   **Windows (no WSL needed):** in PowerShell, `irm https://raw.githubusercontent.com/dudailia/coop-crew/windows-native/install.ps1 | iex`
+   ([read it first](https://github.com/dudailia/coop-crew/blob/windows-native/install.ps1)). It needs Git for Windows
+   (it gives Claude Code its Git Bash), Python 3.9+ and Node.js 18+, and prints the `winget` line for anything missing.
 2. **Start it**: type `cd ~/coop-crew && claude`. Claude Code asks "Is this a project you created or one you trust?":
    the highlighted answer is "No, exit", so press the down arrow to **Yes, I trust this folder**, then Enter.
 3. **Try it**: type `/tour` (a 3-minute tour), `/demo --offline` (the crew on a made-up student, in seconds), then
@@ -138,8 +142,11 @@ New to Claude Code? Start here. Each step says what you should see.
 1. **Install the basics** (skip what you have):
    - macOS: `xcode-select --install` (gives you git and Python 3), then Node.js 22 from [nodejs.org](https://nodejs.org).
    - Ubuntu or WSL: `sudo apt install git python3`, then Node.js 22 from nodejs.org or `nvm install 22`.
-   - Windows: install WSL (`wsl --install` in PowerShell as administrator), then follow the Ubuntu line inside it.
-2. **Install Claude Code** (on Windows, inside the WSL terminal) and sign in with your Claude account:
+   - Windows (native): `winget install --id Git.Git -e`, `winget install --id Python.Python.3.13 -e` and
+     `winget install --id OpenJS.NodeJS.LTS -e` in PowerShell, then open a new PowerShell window. (Or use WSL and follow
+     the Ubuntu line inside it.)
+2. **Install Claude Code** (on Windows: `irm https://claude.ai/install.ps1 | iex` in PowerShell) and sign in with your
+   Claude account:
    ```
    curl -fsSL https://claude.ai/install.sh | bash
    ```
@@ -155,7 +162,7 @@ New to Claude Code? Start here. Each step says what you should see.
    ./install.sh
    ```
    The installer checks Python, Node and git, installs what the crew needs, runs a health check and prints one next
-   step. On Windows, run `.\install.ps1` in PowerShell instead. The Quickstart's one line (`bootstrap.sh`) does this
+   step. On Windows, run `powershell -ExecutionPolicy Bypass -File install.ps1` in PowerShell instead. The Quickstart's one line (`bootstrap.sh`) does this
    step for you, into `~/coop-crew`.
 4. **Start Claude Code in the folder**: type `claude`. It asks whether you trust this folder and lists the permissions
    and the hook the folder sets up: those are the crew's allowed tools and its safety guard. The highlighted answer is
@@ -261,7 +268,10 @@ back on.
 <details>
 <summary><b>Does it work on Windows?</b></summary>
 
-Yes, through WSL (`install.ps1`). Email is written as `.eml` drafts you open in your own client.
+Yes, natively (no WSL): install with `install.ps1` in PowerShell. Claude Code runs the crew's tools in Git Bash, which
+comes with Git for Windows. For now on Windows: no schedules (type `/run` each day), email is never sent for you
+(approved emails are `.eml` drafts in `data/outbox` that you open and send), and the form filler is not installed, so
+applications are review packs you submit by hand. `/crew-doctor` says so too. WSL works as before.
 </details>
 
 More answers in [docs/FAQ.md](docs/FAQ.md).

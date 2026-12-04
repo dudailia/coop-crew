@@ -40,16 +40,26 @@ happened. Keep each message short.
   repository, use `v1.2`. Read files with `curl -fsSL` or WebFetch on `raw.githubusercontent.com` links; the student may
   not have the `gh` tool.
 
-### Step 0. Native Windows: stop here
+### Step 0. Native Windows: the PowerShell installer
 
-coop-crew does not run on native Windows (its tools need macOS or Linux). You are on native Windows if your environment
-says the platform is Windows (`win32`), your shell is PowerShell or cmd, or `uname -s` prints something starting with
-`MINGW`, `MSYS` or `CYGWIN`. Inside WSL (the Ubuntu app) the platform is Linux: go on to step 1.
+You are on native Windows if your environment says the platform is Windows (`win32`), your shell is PowerShell or cmd,
+or `uname -s` prints something starting with `MINGW`, `MSYS` or `CYGWIN`. Inside WSL (the Ubuntu app) the platform is
+Linux: skip this step and go on to step 1.
 
-On native Windows, run no command and install nothing. Tell the student exactly this, then stop:
+On native Windows, coop-crew installs with `install.ps1` instead of `bootstrap.sh` (into `%USERPROFILE%\coop-crew`).
+Tell the student in two lines what it does (checks git and Git Bash, Python, Node.js; downloads coop-crew; installs the
+packages and the PDF engine, about 280 MB) and that on Windows, for now, there are no schedules (they type `/run`) and
+emails are saved as `.eml` drafts they send themselves. Then, with the Bash tool timeout at 10 minutes (600000 ms):
 
-> coop-crew needs macOS, Linux or the Ubuntu app (WSL) on Windows. Easiest tonight: pair up with someone on a Mac. To
-> set it up later, install WSL with 'wsl --install', restart, open Ubuntu and paste the setup line again.
+1. Check, changing nothing:
+   `powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/dudailia/coop-crew/windows-native/install.ps1))) --check"`
+   For a `need` line, explain the fix it printed (`winget install ...` or a download page) and ask before running
+   anything. After an install, they must open a new terminal: tell them to type `/exit`, open a new PowerShell window,
+   start `claude` again and paste the same sentence.
+2. Install: `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/dudailia/coop-crew/windows-native/install.ps1 | iex"`
+3. It ends with "coop-crew is installed" and "Health check: 0 problems" and prints what to type next. Go to step 5
+   (on Windows the folder is `%USERPROFILE%\coop-crew`; in PowerShell `cd ~\coop-crew; claude`). If it stopped, explain
+   the line that says why, and run it again after the fix.
 
 ### Step 1. Say what will happen
 

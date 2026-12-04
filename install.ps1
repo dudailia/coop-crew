@@ -102,8 +102,9 @@ function Install-CoopCrew {
   # Node.js 18+
   $nodeMajor = 0
   if (Get-Command node -ErrorAction SilentlyContinue) {
-    $nm = Out-Native 'node' @('-p', 'process.versions.node.split(".")[0]')
-    if ($nm -match '^\d+$') { $nodeMajor = [int]$nm }
+    # node -v (v22.11.0), not node -p: Windows PowerShell 5.1 drops the double quotes inside arguments it passes on
+    $nv = Out-Native 'node' @('-v')
+    if ($nv -match '^v(\d+)\.') { $nodeMajor = [int]$Matches[1] }
   }
   if ($nodeMajor -ge 18) { Ok ('Node.js ' + (Out-Native 'node' @('-v'))) }
   else {
@@ -191,7 +192,7 @@ function Install-CoopCrew {
       Say 'Stopped: Chromium did not install (see above). Run the line again.'; return 1
     }
     Say 'Time zone data for Python (tzdata, into vendor\python)...'
-    if ((Run-Native $py[0] ($pyPre + @('-c', 'import sys, zoneinfo; zoneinfo.ZoneInfo("America/New_York")')) -Quiet) -eq 0) {
+    if ((Run-Native $py[0] ($pyPre + @('-c', 'import zoneinfo; zoneinfo.ZoneInfo(''America/New_York'')')) -Quiet) -eq 0) {
       Ok 'this Python has time zone data already'
     } elseif ((Run-Native $py[0] ($pyPre + @('-m', 'pip', 'install', '--quiet', '--disable-pip-version-check', '--no-warn-script-location',
                                              '--upgrade', '--target', (Join-Path $dir 'vendor\python'), 'tzdata'))) -ne 0) {

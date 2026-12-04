@@ -114,7 +114,9 @@ H=$(mktemp -d); env -i HOME="$H" PATH="$PATH" bash -c "curl -fsSL https://raw.gi
 ```
 
 `bootstrap.sh`, the README, `SETUP-WITH-CLAUDE.md`, GUIDE.md, BEFORE-THE-TALK.md and the slides name the release in
-their install links; bump them with `package.json` (a test checks they all agree).
+their install links; bump them with `package.json` (a test checks they all agree). The native Windows install
+(`install.ps1`'s default `COOP_CREW_REF`, and its links in the README and `SETUP-WITH-CLAUDE.md`) still names the
+`windows-native` branch: change it to `$V` in the same commit once Windows support is in a release.
 
 ## Undo
 
