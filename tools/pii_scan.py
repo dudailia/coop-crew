@@ -72,7 +72,9 @@ def main():
                 else: path = line.split(' b/', 1)[-1]
                 continue
             if line.startswith('@@'): continue  # hunk headers repeat a line cut short, which can split an address; the full line is scanned anyway
-            chunk.append(line)
+            # in a diff, the first character (+, - or space) marks the line and is not part of it: without dropping it,
+            # a line that starts with a Python decorator was read as an address (the + joined to the @ and the name)
+            chunk.append(line[1:] if path and line[:1] in '+- ' else line)
         flush()
     seen = set(); out = []
     for w, f in findings:

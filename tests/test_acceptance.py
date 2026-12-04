@@ -557,7 +557,8 @@ class T9_PersonalDataScan(unittest.TestCase):
         repo = tempfile.mkdtemp(); shutil.copytree(TOOLS, f'{repo}/tools')
         subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
         open(f'{repo}/notes.md', 'w', encoding='utf-8').write(f'Contact {name} at {mail} or {phone}. key {key}\n'
-                                            'Sample: avery.example@example.com, (617) 555-0142\n')
+                                            'Sample: avery.example@example.com, (617) 555-0142\n'
+                                            '@unittest.skipUnless(True, "a decorator at column 0 is not an address")\n')
         subprocess.run(['git', 'add', '-A'], cwd=repo, check=True)
         subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x'], cwd=repo, check=True)
         os.remove(f'{repo}/notes.md')  # gone from the tree, still in the history
@@ -565,6 +566,7 @@ class T9_PersonalDataScan(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         for want in (mail, phone, 'Anthropic key', name): self.assertIn(want, r.stdout)
         self.assertNotIn('avery.example', r.stdout); self.assertNotIn('555', r.stdout)
+        self.assertNotIn('unittest', r.stdout, 'the + that marks a diff line is not part of the line')
 
 class Talk_QRCode(unittest.TestCase):
     """tools/qr_svg.py (the deck's QR code). A full decode was checked once with Apple's Vision framework; this checks the
